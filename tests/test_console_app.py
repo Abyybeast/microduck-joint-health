@@ -1,0 +1,110 @@
+"""The console window, offscreen: operator view, commands with acks, and what it shows before data exists."""
+
+import os
+
+import pytest
+
+pytestmark = pytest.mark.sim
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+pytest.importorskip("PySide6")
+pytest.importorskip("pyvista")
+
+from joint_health.console import app as console_app  # noqa: E402
+from joint_health.live import server  # noqa: E402
+from joint_health.live.session import LiveSession  # noqa: E402
+
+
+class FakeLink:
+    """Records what the window sends; the test feeds the server's messages in by hand."""
+
+    def __init__(self):
+        import queue
+
+        self.inbox = queue.Queue()
+        self.sent = []
+
+    def send(self, message):
+        self.sent.append(message)
+        return len(self.sent)
+
+    def stop(self):
+        pass
+
+
+@pytest.fixture(scope="module")
+def qapp():
+    from PySide6.QtWidgets import QApplication
+
+    return QApplication.instance() or QApplication([])
+
+
+@pytest.fixture(scope="module")
+def controller():
+    try:
+        return server.Controller(LiveSession({"mode": "gantry_hold"}))
+    except FileNotFoundError as error:
+        pytest.skip(str(error))
+
+
+def _window(qapp, controller, operator_view, speed=2.0):
+    link = FakeLink()
+    w = console_app.Console(link, url="http://localhost:8770/", operator_view=operator_view)
+    controller.speed = speed
+    link.inbox.put(controller.init())
+    w.pump()
+    return w, link
+
+
+def test_operator_view_hides_the_simulation_only_controls(qapp, controller):
+    w, _ = _window(qapp, controller, operator_view=True)
+    assert w.fault_card.isHidden()
+    assert w.speed_row.isHidden()
+    w.close()
+
+
+def test_operator_view_sets_real_time_on_connect(qapp, controller):
+    w, link = _window(qapp, controller, operator_view=True, speed=2.0)
+    assert {"type": "speed", "value": 1.0} in [{k: m[k] for k in ("type", "value") if k in m} for m in link.sent]
+    w.close()
+
+
+def test_the_full_view_keeps_the_speed_and_shows_the_simulation_controls(qapp, controller):
+    w, link = _window(qapp, controller, operator_view=False, speed=2.0)
+    assert not w.fault_card.isHidden() and not w.speed_row.isHidden()
+    assert not [m for m in link.sent if m["type"] == "speed"]
+    w.close()
+
+
+def test_kpis_show_a_dash_until_the_five_second_window_is_full(qapp, controller):
+    w, _ = _window(qapp, controller, operator_view=False)
+    w.refresh(force=True)
+    assert w.k_heat.value.text() == "–"
+    assert w.k_tilt.value.text() == "–"
+    w.close()
+
+
+def test_every_command_shows_its_acknowledge(qapp, controller):
+    w, link = _window(qapp, controller, operator_view=False)
+    ident = w.command({"type": "pause", "value": True}, "Pause")
+    assert ident == len(link.sent)
+    link.inbox.put({"type": "ack", "id": ident, "command": "pause", "ok": False, "text": "not now"})
+    w.pump()
+    assert "Pause" in w.ack_label.text() and "not now" in w.ack_label.text()
+    w.close()
+
+
+def test_the_3d_view_draws_the_duck_with_callouts_for_the_leg_joints(qapp, controller):
+    w, _ = _window(qapp, controller, operator_view=False)
+    w.resize(1400, 860)
+    w.show()
+    qapp.processEvents()
+    w.refresh(force=True)
+    w.view.render()
+    assert w.view.img is not None
+    assert len(w.view.callouts) == 6
+    w.view.repaint()
+    rect = w.view.robot_rect()
+    for card in w.view.card_rects:                 # no card covers the duck
+        assert not card.intersects(rect), (card, rect)
+    w.close()

@@ -18,6 +18,10 @@ upstream/
 *.onnx
 *.stl
 
+# per-machine launcher files (absolute paths), made by tools/make_launcher.py
+Microduck Joint Health.lnk
+src/joint_health/console/app_icon.ico
+
 # secrets and editor files
 .env
 .vscode/

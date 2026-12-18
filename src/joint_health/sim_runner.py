@@ -325,108 +325,174 @@ def _policy_steps(scenario: Scenario) -> int:
     return steps
 
 
-def run(scenario: Scenario) -> RunResult:
-    """Simulate ``scenario`` headless and record motor torque, heat and trunk motion."""
-    import mujoco
+#: what :meth:`Session.step` records, all but ``copper_w`` in :data:`_ARRAYS` order
+_STEP_KEYS = (
+    "t", "q", "dq", "q_target", "torque", "friction_w", "trunk_pos", "trunk_quat", "trunk_up",
+    "ground_force_z", "foot_force_z", "gantry_force", "gantry_torque",
+)
 
-    if scenario.policy and scenario.squat:
-        raise ValueError("a policy run cannot follow the open-loop squat as well")
-    decimation = _policy_steps(scenario) if scenario.policy else 1
 
-    upstream = upstream_module()
-    root = upstream_dir()
-    drop_gain = scenario.vin_drop_gain if scenario.vin_drop_gain > 0 else None
-    with contextlib.redirect_stdout(io.StringIO()):  # upstream prints a banner
-        bam_model = upstream.load_bam_model(
-            upstream.BAM_KP_FW, scenario.vin, upstream.BAM_MAX_CURRENT
-        )
-        # the production servo mix, upstream's default (passed on so the meta records it)
-        servo_overrides = upstream.BAM_PER_JOINT_MOTORS
-        model, data, ctrl, _ = upstream.load_mujoco_with_bam(
-            str(root / SCENE), bam_model, scenario.timestep, drop_gain, upstream.BAM_VIN_MIN,
-            per_joint_motors=servo_overrides,
-        )
-    joint_names = tuple(model.joint(int(j)).name for j in ctrl.joint_indexes)
-    acts, dofs = ctrl.act_indexes, ctrl.dof_indexes
-    bam_params = ctrl.model.get_parameters()
+class Session:
+    """One simulation of ``scenario``, advanced one physics step at a time.
 
-    for joint, scale in scenario.friction_scale.items():
-        if joint not in joint_names:
-            raise ValueError(f"unknown joint {joint!r} in friction_scale")
-        index = joint_names.index(joint)
-        for key, parameter in bam_params.items():
-            if key.startswith(FRICTION_PREFIXES):
-                parameter.value[index] *= scale
+    :func:`run` drives a session to the end of the scenario; the live server
+    (``joint_health.live``) drives one by wall time and changes the command, the
+    friction of a joint or the trunk mass while it runs. Both get the same
+    numbers for the same inputs, step for step.
+    """
 
-    trunk = model.body("trunk_base").id
-    if scenario.trunk_extra_mass_kg:
-        model.body_mass[trunk] += scenario.trunk_extra_mass_kg
-        mujoco.mj_setConst(model, data)
+    def __init__(self, scenario: Scenario):
+        import mujoco
 
-    free = model.joint("trunk_base_freejoint")
-    qadr, vadr = int(free.qposadr[0]), int(free.dofadr[0])
-    home = np.array([upstream.DEFAULT_POSE_BY_NAME[name] for name in joint_names])
-    policy = layout = None
-    if scenario.policy:
-        # PolicyInference addresses actuators by index and BAM joints by its own
-        # order; the two must agree for a target to reach the right servo.
-        if list(acts) != list(range(model.nu)):
-            raise RuntimeError("the BAM joints are not in actuator order")
-        layout = _policy_layout(scenario.policy, joint_names)
-        with contextlib.redirect_stdout(io.StringIO()):  # upstream prints what it loads
-            policy = upstream.PolicyInference(
-                model, data, bam_ctrl=ctrl, walking_onnx_path=str(scenario.policy),
-                use_projected_gravity=True, new_cmd_obs=layout["command_len"] == 13,
+        self._mujoco = mujoco
+        if scenario.policy and scenario.squat:
+            raise ValueError("a policy run cannot follow the open-loop squat as well")
+        self.scenario = scenario
+        self.decimation = _policy_steps(scenario) if scenario.policy else 1
+
+        upstream = upstream_module()
+        self._upstream = upstream
+        self._root = upstream_dir()
+        drop_gain = scenario.vin_drop_gain if scenario.vin_drop_gain > 0 else None
+        with contextlib.redirect_stdout(io.StringIO()):  # upstream prints a banner
+            bam_model = upstream.load_bam_model(
+                upstream.BAM_KP_FW, scenario.vin, upstream.BAM_MAX_CURRENT
             )
-            # infer_policy.py's default: the daemon's idle mouth, held by a policy without one
-            policy.set_mouth(upstream.MOUTH_CLOSED)
-            policy.set_vel_cmd(*scenario.command)
-        home = np.asarray(policy.full_targets(policy.default_pose), dtype=float)
+            # the production servo mix, upstream's default (passed on so the meta records it)
+            self.servo_overrides = upstream.BAM_PER_JOINT_MOTORS
+            model, data, ctrl, _ = upstream.load_mujoco_with_bam(
+                str(self._root / SCENE), bam_model, scenario.timestep, drop_gain,
+                upstream.BAM_VIN_MIN, per_joint_motors=self.servo_overrides,
+            )
+        self.model, self.data, self.ctrl = model, data, ctrl
+        self.joint_names = tuple(model.joint(int(j)).name for j in ctrl.joint_indexes)
+        self._acts, self._dofs = ctrl.act_indexes, ctrl.dof_indexes
+        self._bam_params = ctrl.model.get_parameters()
+        # The fitted friction magnitudes. A scale is always applied to these, so
+        # setting the same scale twice does not compound (upstream AGENTS.md: BAM
+        # friction that grew in place every step once broke training).
+        self._friction_fit = {
+            key: np.array(parameter.value, dtype=float)
+            for key, parameter in self._bam_params.items() if key.startswith(FRICTION_PREFIXES)
+        }
+        self.friction_scale = {name: 1.0 for name in self.joint_names}
+        for joint, scale in scenario.friction_scale.items():
+            self.set_friction_scale(joint, scale)
 
-    mujoco.mj_resetData(model, data)
-    data.qpos[qadr:qadr + 3] = (0.0, 0.0, HOME_TRUNK_Z)
-    data.qpos[qadr + 3:qadr + 7] = (1.0, 0.0, 0.0, 0.0)
-    data.qpos[ctrl.qpos_indexes] = home
-    mujoco.mj_forward(model, data)
-    ctrl.reset(data.qpos)
+        self.trunk = model.body("trunk_base").id
+        self._trunk_mass = float(model.body_mass[self.trunk])
+        self.extra_mass_kg = 0.0
+        if scenario.trunk_extra_mass_kg:
+            model.body_mass[self.trunk] += scenario.trunk_extra_mass_kg
+            mujoco.mj_setConst(model, data)
+            self.extra_mass_kg = float(scenario.trunk_extra_mass_kg)
 
-    delay = None
-    if scenario.command_delay:
-        delay = upstream.BamCommandDelay(
-            upstream.BAM_DELAY_MIN_LAG, upstream.BAM_DELAY_MAX_LAG, seed=scenario.seed
-        )
-        delay.reset(home)
-    if policy is not None:
-        policy.bam_delay = delay
-        policy.set_position_targets(policy.default_pose)
-        observed = policy.get_observations().size
-        if observed != layout["obs_len"]:
-            raise RuntimeError(f"the policy reads {layout['obs_len']} observations, the model gives {observed}")
+        free = model.joint("trunk_base_freejoint")
+        self._qadr, self._vadr = int(free.qposadr[0]), int(free.dofadr[0])
+        self.home = np.array([upstream.DEFAULT_POSE_BY_NAME[name] for name in self.joint_names])
+        self.policy = self.layout = None
+        if scenario.policy:
+            # PolicyInference addresses actuators by index and BAM joints by its own
+            # order; the two must agree for a target to reach the right servo.
+            if list(self._acts) != list(range(model.nu)):
+                raise RuntimeError("the BAM joints are not in actuator order")
+            self.layout = _policy_layout(scenario.policy, self.joint_names)
+            with contextlib.redirect_stdout(io.StringIO()):  # upstream prints what it loads
+                self.policy = upstream.PolicyInference(
+                    model, data, bam_ctrl=ctrl, walking_onnx_path=str(scenario.policy),
+                    use_projected_gravity=True, new_cmd_obs=self.layout["command_len"] == 13,
+                )
+                # infer_policy.py's default: the daemon's idle mouth, held by a policy without one
+                self.policy.set_mouth(upstream.MOUTH_CLOSED)
+                self.policy.set_vel_cmd(*scenario.command)
+            self.home = np.asarray(self.policy.full_targets(self.policy.default_pose), dtype=float)
+        self.command = tuple(float(v) for v in scenario.command)
 
-    kt = np.array(bam_params["kt"].value, dtype=float)
-    resistance = np.array(bam_params["R"].value, dtype=float)
-    friction_dof = mujoco.mjtConstraint.mjCNSTR_FRICTION_DOF.value
-    steps = int(round(scenario.duration_s / scenario.timestep))
-    joints = len(joint_names)
-    t = np.zeros(steps)
-    q, dq, q_target, torque, friction_w = (np.zeros((steps, joints)) for _ in range(5))
-    trunk_pos, trunk_up, gantry_force, gantry_torque = (np.zeros((steps, 3)) for _ in range(4))
-    trunk_quat = np.zeros((steps, 4))
-    ground_force_z = np.zeros(steps)
-    foot_force_z = np.zeros((steps, len(FOOT_GEOMS)))
-    foot_column = {model.geom(name).id: i for i, name in enumerate(FOOT_GEOMS)}
-    contact_force = np.zeros(6)
-    rotation = np.zeros(9)
-    coulomb = np.zeros(model.nv)
+        qadr = self._qadr
+        mujoco.mj_resetData(model, data)
+        data.qpos[qadr:qadr + 3] = (0.0, 0.0, HOME_TRUNK_Z)
+        data.qpos[qadr + 3:qadr + 7] = (1.0, 0.0, 0.0, 0.0)
+        data.qpos[ctrl.qpos_indexes] = self.home
+        mujoco.mj_forward(model, data)
+        ctrl.reset(data.qpos)
 
-    no_wrench = np.zeros(3)
-    for step in range(steps):
+        self.delay = None
+        if scenario.command_delay:
+            self.delay = upstream.BamCommandDelay(
+                upstream.BAM_DELAY_MIN_LAG, upstream.BAM_DELAY_MAX_LAG, seed=scenario.seed
+            )
+            self.delay.reset(self.home)
+        if self.policy is not None:
+            self.policy.bam_delay = self.delay
+            self.policy.set_position_targets(self.policy.default_pose)
+            observed = self.policy.get_observations().size
+            if observed != self.layout["obs_len"]:
+                raise RuntimeError(
+                    f"the policy reads {self.layout['obs_len']} observations, the model gives {observed}"
+                )
+
+        self.kt = np.array(self._bam_params["kt"].value, dtype=float)
+        self.resistance = np.array(self._bam_params["R"].value, dtype=float)
+        self._friction_dof = mujoco.mjtConstraint.mjCNSTR_FRICTION_DOF.value
+        self._foot_column = {model.geom(name).id: i for i, name in enumerate(FOOT_GEOMS)}
+        self._contact_force = np.zeros(6)
+        self._rotation = np.zeros(9)
+        self._coulomb = np.zeros(model.nv)
+        self._no_wrench = np.zeros(3)
+        self.steps_done = 0
+
+    @property
+    def t(self) -> float:
+        """Nominal time [s] at the start of the next step."""
+        return self.steps_done * self.scenario.timestep
+
+    @property
+    def total_mass_kg(self) -> float:
+        return float(self.model.body_mass.sum())
+
+    def friction_params(self) -> dict:
+        """The BAM friction magnitudes now in force, one value per joint."""
+        return {k: np.array(self._bam_params[k].value, dtype=float) for k in self._friction_fit}
+
+    def set_friction_scale(self, joint: str, scale: float) -> None:
+        """Set every BAM friction magnitude of ``joint`` to ``scale`` times its fitted value."""
+        if joint not in self.joint_names:
+            raise ValueError(f"unknown joint {joint!r} in friction_scale")
+        index = self.joint_names.index(joint)
+        for key, fit in self._friction_fit.items():
+            self._bam_params[key].value[index] = fit[index] * scale
+        self.friction_scale[joint] = float(scale)
+
+    def set_extra_mass(self, kg: float) -> None:
+        """Put a point mass of ``kg`` at the trunk centre of mass, in place of any earlier one."""
+        mujoco = self._mujoco
+        self.model.body_mass[self.trunk] = self._trunk_mass + kg
+        # Constants that depend on mass are computed on a scratch copy of the
+        # state, so the running state is left as it is.
+        mujoco.mj_setConst(self.model, mujoco.MjData(self.model))
+        self.extra_mass_kg = float(kg)
+
+    def set_command(self, vx: float, vy: float, wz: float) -> None:
+        """Velocity command (vx [m/s], vy [m/s], wz [rad/s]) to the policy, trunk frame."""
+        if self.policy is None:
+            raise ValueError("a command needs a policy; this run is open loop on the gantry")
+        with contextlib.redirect_stdout(io.StringIO()):  # upstream prints every command
+            self.policy.set_vel_cmd(vx, vy, wz)
+        self.command = (float(vx), float(vy), float(wz))
+
+    def step(self) -> dict:
+        """Advance one physics step and return what happened in it (see :class:`RunResult`)."""
+        mujoco = self._mujoco
+        model, data, ctrl, policy, delay = self.model, self.data, self.ctrl, self.policy, self.delay
+        qadr, vadr, dofs = self._qadr, self._vadr, self._dofs
+        step = self.steps_done
         if policy is not None:
-            if step % decimation == 0:
+            if step % self.decimation == 0:
                 policy.apply_action(policy.infer())  # new target into the delay, or the motors
             target = np.array(delay.command if delay is not None else ctrl.q_target, dtype=float)
         else:
-            target = home + squat_offsets(data.time, joint_names) if scenario.squat else home
+            target = (self.home + squat_offsets(data.time, self.joint_names)
+                      if self.scenario.squat else self.home)
             if delay is not None:
                 delay.command = np.array(target, dtype=float)
             else:
@@ -434,33 +500,35 @@ def run(scenario: Scenario) -> RunResult:
         if delay is not None:
             delay.apply(ctrl)  # the motors get the target of 3 to 6 steps ago
 
-        mujoco.mju_quat2Mat(rotation, data.qpos[qadr + 3:qadr + 7])
-        frame = rotation.reshape(3, 3)
+        mujoco.mju_quat2Mat(self._rotation, data.qpos[qadr + 3:qadr + 7])
+        frame = self._rotation.reshape(3, 3)
         if policy is None:
             # A free joint stores its angular velocity in the body frame.
             omega = frame @ data.qvel[vadr + 3:vadr + 6]
             force, moment = gantry_wrench(
                 data.qpos[qadr:qadr + 2], data.qvel[vadr:vadr + 2], frame[:, 2], omega
             )
-            data.xfrc_applied[trunk, :3] = force
-            data.xfrc_applied[trunk, 3:] = moment
+            data.xfrc_applied[self.trunk, :3] = force
+            data.xfrc_applied[self.trunk, 3:] = moment
         else:
-            force = moment = no_wrench  # the policy balances the duck on its own
+            force = moment = self._no_wrench  # the policy balances the duck on its own
 
         ctrl.update()  # BAM: motor torque into data.ctrl, friction budget into the model
 
         # Nominal time, not data.time: the simulator adds the step up, so its
         # clock is a few 1e-14 s off the multiples that windows are cut at.
-        t[step] = step * scenario.timestep
-        q[step] = data.qpos[ctrl.qpos_indexes]
-        dq[step] = data.qvel[dofs]
-        q_target[step] = target
-        torque[step] = data.ctrl[acts]
-        trunk_pos[step] = data.qpos[qadr:qadr + 3]
-        trunk_quat[step] = data.qpos[qadr + 3:qadr + 7]
-        trunk_up[step] = frame[:, 2]
-        gantry_force[step] = force
-        gantry_torque[step] = moment
+        record = {
+            "t": step * self.scenario.timestep,
+            "q": data.qpos[ctrl.qpos_indexes].copy(),
+            "dq": data.qvel[dofs].copy(),
+            "q_target": target,
+            "torque": data.ctrl[self._acts].copy(),
+            "trunk_pos": data.qpos[qadr:qadr + 3].copy(),
+            "trunk_quat": data.qpos[qadr + 3:qadr + 7].copy(),
+            "trunk_up": frame[:, 2].copy(),
+            "gantry_force": np.array(force, dtype=float),
+            "gantry_torque": np.array(moment, dtype=float),
+        }
 
         mujoco.mj_step(model, data)
 
@@ -468,70 +536,99 @@ def run(scenario: Scenario) -> RunResult:
         # friction-loss constraint force, the viscous part is the joint
         # damping. Both act over the displacement dt * v_new of the
         # semi-implicit Euler step, so v_new is the velocity that gives their work.
-        rows = data.efc_type == friction_dof
+        coulomb = self._coulomb
+        rows = data.efc_type == self._friction_dof
         coulomb[:] = 0.0
         coulomb[data.efc_id[rows]] = data.efc_force[rows]
         velocity = data.qvel[dofs]
         friction_torque = coulomb[dofs] - model.dof_damping[dofs] * velocity
-        friction_w[step] = motor.friction_loss(friction_torque, velocity)
+        record["friction_w"] = motor.friction_loss(friction_torque, velocity)
         # Constraint force on the root translation is the sum of all contact
         # forces on the robot: internal constraints cancel there.
-        ground_force_z[step] = data.qfrc_constraint[vadr + 2]
+        record["ground_force_z"] = float(data.qfrc_constraint[vadr + 2])
+        foot_force_z = np.zeros(len(FOOT_GEOMS))
         for index in range(data.ncon):
             contact = data.contact[index]
             on_first = model.geom_bodyid[contact.geom2] == 0  # the other geom is the world
             if not on_first and model.geom_bodyid[contact.geom1] != 0:
                 continue  # robot against robot
-            column = foot_column.get(int(contact.geom1 if on_first else contact.geom2))
+            column = self._foot_column.get(int(contact.geom1 if on_first else contact.geom2))
             if column is None:
                 continue
-            mujoco.mj_contactForce(model, data, index, contact_force)
+            mujoco.mj_contactForce(model, data, index, self._contact_force)
             # Rows of contact.frame are the contact axes in world coordinates;
             # the force acts on geom2, and with the opposite sign on geom1.
-            vertical = contact.frame[2] * contact_force[0] + contact.frame[5] * contact_force[1] \
-                + contact.frame[8] * contact_force[2]
-            foot_force_z[step, column] += -vertical if on_first else vertical
+            f = self._contact_force
+            vertical = contact.frame[2] * f[0] + contact.frame[5] * f[1] + contact.frame[8] * f[2]
+            foot_force_z[column] += -vertical if on_first else vertical
+        record["foot_force_z"] = foot_force_z
+        record["copper_w"] = motor.copper_loss(
+            motor.phase_current(record["torque"], self.kt), self.resistance
+        )
+        self.steps_done += 1
+        return record
 
-    current = motor.phase_current(torque, kt)
-    meta = {
-        "mujoco": mujoco.__version__,
-        "numpy": np.__version__,
-        "bam": importlib.metadata.version("better-actuator-models"),
-        "microduck_rl_commit": _git_commit(root),
-        "scene": SCENE,
-        "bam_model": upstream.BAM_MODEL,
-        "servo_overrides": [[pattern, motor_name] for pattern, motor_name in servo_overrides],
-        "kp_fw": float(upstream.BAM_KP_FW),
-        "vin_min": float(upstream.BAM_VIN_MIN),
-        "command_delay": None if delay is None else {
-            "min_steps": int(upstream.BAM_DELAY_MIN_LAG),
-            "max_steps": int(upstream.BAM_DELAY_MAX_LAG),
-            "seed": scenario.seed,
-        },
-        "gantry": None if policy is not None else {
-            "kp": GANTRY_KP, "kd": GANTRY_KD,
-            "tilt_kp": GANTRY_TILT_KP, "tilt_kd": GANTRY_TILT_KD,
-        },
-        "policy": None if policy is None else {
-            "file": Path(scenario.policy).name,
-            "sha256": policies.sha256(scenario.policy),
-            **layout,
-            "mouth_target_rad": float(policy.mouth_target),
-        },
+    def motor_params(self) -> dict:
+        """Every BAM parameter now in force, as a per-joint array."""
+        return {k: np.array(p.value, dtype=float) for k, p in self._bam_params.items()}
+
+    def meta(self) -> dict:
+        """Versions, model files and settings of this session, for a run's header."""
+        upstream, policy, delay = self._upstream, self.policy, self.delay
+        return {
+            "mujoco": self._mujoco.__version__,
+            "numpy": np.__version__,
+            "bam": importlib.metadata.version("better-actuator-models"),
+            "microduck_rl_commit": _git_commit(self._root),
+            "scene": SCENE,
+            "bam_model": upstream.BAM_MODEL,
+            "servo_overrides": [[pattern, name] for pattern, name in self.servo_overrides],
+            "kp_fw": float(upstream.BAM_KP_FW),
+            "vin_min": float(upstream.BAM_VIN_MIN),
+            "command_delay": None if delay is None else {
+                "min_steps": int(upstream.BAM_DELAY_MIN_LAG),
+                "max_steps": int(upstream.BAM_DELAY_MAX_LAG),
+                "seed": self.scenario.seed,
+            },
+            "gantry": None if policy is not None else {
+                "kp": GANTRY_KP, "kd": GANTRY_KD,
+                "tilt_kp": GANTRY_TILT_KP, "tilt_kd": GANTRY_TILT_KD,
+            },
+            "policy": None if policy is None else {
+                "file": Path(self.scenario.policy).name,
+                "sha256": policies.sha256(self.scenario.policy),
+                **self.layout,
+                "mouth_target_rad": float(policy.mouth_target),
+            },
+        }
+
+
+def run(scenario: Scenario) -> RunResult:
+    """Simulate ``scenario`` headless and record motor torque, heat and trunk motion."""
+    session = Session(scenario)
+    steps = int(round(scenario.duration_s / scenario.timestep))
+    joints = len(session.joint_names)
+    widths = {"t": None, "ground_force_z": None, "trunk_quat": 4, "foot_force_z": len(FOOT_GEOMS),
+              "trunk_pos": 3, "trunk_up": 3, "gantry_force": 3, "gantry_torque": 3}
+    arrays = {
+        key: np.zeros(steps if widths.get(key, joints) is None else (steps, widths.get(key, joints)))
+        for key in _STEP_KEYS
     }
+    for step in range(steps):
+        record = session.step()
+        for key in _STEP_KEYS:
+            arrays[key][step] = record[key]
+
+    current = motor.phase_current(arrays["torque"], session.kt)
     return RunResult(
         scenario=scenario,
-        joint_names=joint_names,
-        t=t, q=q, dq=dq, q_target=q_target, torque=torque,
-        copper_w=motor.copper_loss(current, resistance),
-        friction_w=friction_w,
-        trunk_pos=trunk_pos, trunk_quat=trunk_quat, trunk_up=trunk_up,
-        ground_force_z=ground_force_z, foot_force_z=foot_force_z,
-        gantry_force=gantry_force, gantry_torque=gantry_torque,
-        kt=kt, resistance=resistance,
-        total_mass_kg=float(model.body_mass.sum()),
-        motor_params={k: np.array(p.value, dtype=float) for k, p in bam_params.items()},
-        meta=meta,
+        joint_names=session.joint_names,
+        copper_w=motor.copper_loss(current, session.resistance),
+        kt=session.kt, resistance=session.resistance,
+        total_mass_kg=session.total_mass_kg,
+        motor_params=session.motor_params(),
+        meta=session.meta(),
+        **arrays,
     )
 
 

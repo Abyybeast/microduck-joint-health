@@ -1,7 +1,8 @@
 """Command line entry point: ``joint-health``.
 
-``run`` and ``fetch-policy`` exist so far. ``inject``, ``evaluate`` and
-``export`` come with the later milestones of PLAN.md.
+``run``, ``fetch-policy``, ``live`` (the local server behind the web page) and
+``console`` (the desktop app) exist so far. ``inject``, ``evaluate`` and ``export``
+come with the later milestones of PLAN.md.
 """
 
 from __future__ import annotations
@@ -66,6 +67,29 @@ def parse_args(argv=None) -> argparse.Namespace:
     run.add_argument("--mean-from", type=float, default=2.0, metavar="S",
                      help="start of the averaging window in seconds (default: %(default)s)")
     run.add_argument("--out", metavar="FILE", help="write the run as a compressed .npz file")
+    live = commands.add_parser(
+        "live", help="run the live simulation server for the web page and the console"
+    )
+    live.add_argument("--port", type=int, default=8770, help="port (default: %(default)s)")
+    live.add_argument("--host", default="127.0.0.1", help="address to listen on (default: %(default)s)")
+    live.add_argument("--mode", choices=["policy", "gantry_hold", "gantry_squat"], default="policy",
+                      help="what drives the joints at start (default: %(default)s)")
+    live.add_argument("--open", action="store_true", help="open the page in the default browser")
+    console = commands.add_parser("console", help="open the desktop monitoring console")
+    console.add_argument("--operator-view", action="store_true",
+                         help="hide what only the simulation has (speed, faults) and run at real time")
+    console.add_argument("--screenshot", metavar="PNG",
+                         help="save the window to PNG after --screenshot-after seconds and quit")
+    console.add_argument("--screenshot-after", type=float, default=6.0, metavar="S",
+                         help="wall seconds before the screenshot (default: %(default)s)")
+    console.add_argument("--page", choices=("overview", "joints", "events"), default="overview",
+                         help="page to open on (default: %(default)s)")
+    from .live.params import SEQUENCES
+
+    console.add_argument("--sequence", choices=tuple(SEQUENCES),
+                         help="start this test sequence once the console is up")
+    console.add_argument("--port", type=int, default=8770,
+                         help="port of the live server; started here when none runs (default: %(default)s)")
     args = parser.parse_args(argv)
     if args.command != "run":
         return args
@@ -117,9 +141,35 @@ def _fetch_policy(args: argparse.Namespace) -> int:
     return 0
 
 
+def _live(args: argparse.Namespace) -> int:
+    from .live import server
+
+    url = f"http://localhost:{args.port}/"
+    if server.ours_on(args.port):
+        print(f"the live server is already running: open {url}")
+        return 0
+    from .live.session import LiveSession
+
+    running = server.serve_in_thread(LiveSession({"mode": args.mode}), port=args.port, host=args.host)
+    print(f"live simulation at {url}   (Ctrl+C to stop)", flush=True)
+    if args.open:
+        import webbrowser
+
+        webbrowser.open(url)
+    running.wait()
+    return 0
+
+
+def _console(args: argparse.Namespace) -> int:
+    from .console.app import main as console_main
+
+    return console_main(args)
+
+
 def main(argv=None) -> int:
     args = parse_args(argv)
-    return {"run": _run, "fetch-policy": _fetch_policy}[args.command](args)
+    commands = {"run": _run, "fetch-policy": _fetch_policy, "live": _live, "console": _console}
+    return commands[args.command](args)
 
 
 if __name__ == "__main__":

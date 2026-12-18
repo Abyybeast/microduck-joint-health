@@ -3,8 +3,15 @@
 Condition monitoring for the 15 servos of the [Microduck](https://github.com/pollen-robotics/microduck)
 robot: find the joint that is in trouble, say why, and estimate the time left before it overheats.
 
-**Status: milestone M1 of [PLAN.md](PLAN.md). Simulation only.** No detector exists yet, the thermal
-model is not written, and nothing here has been compared with a real robot.
+**Status: milestone M1 of [PLAN.md](PLAN.md), plus an early live view. Simulation only.** No
+detector exists yet, the thermal model is not written, and nothing here has been compared with a real
+robot.
+
+Deviation from PLAN.md: the plan puts the user interface after the detectors (M3) and the replay page
+in M4. A live web page and a desktop console were built now, on top of the M1 simulation, so the
+runs can be watched and driven while M2 and M3 are written. They show what M1 computes: copper heat,
+torque, gait, tilt and where the floor force goes. Winding temperature, the health score and the
+detector alarms do not exist yet, so neither screen shows them; they come with M2 and M3.
 
 ## What exists
 
@@ -19,6 +26,11 @@ model is not written, and nothing here has been compared with a real robot.
   command line.
 - `scripts/gate0_reproduce.py`: reproduces the standing and squat probe of PLAN.md section 3.
 - `scripts/gate1_walking.py`: records standing, walking, turning and the squat on several seeds.
+- `src/joint_health/live/`: one simulation that runs in real time and streams to the two screens
+  below over a WebSocket, on `127.0.0.1:8770` by default.
+- `src/joint_health/web/`: the live web page (Interactive and Report tabs).
+- `src/joint_health/console/`: the desktop monitoring console (PySide6 and VTK).
+- `tools/make_launcher.py`: writes the double-click launcher for the console.
 
 ## GATE 0 result
 
@@ -122,11 +134,56 @@ unless `--no-command-delay` is given; `--vx`, `--vy` and `--wz` are the walking 
 Raw runs go to `runs/` as compressed `.npz` files and are not kept in Git. `results/` holds the
 small summaries that the scripts write.
 
+## Live simulation: web page and console
+
+Both screens read the same simulation, run by one server. The console joins a server that is
+already running on its port, or starts one itself; the web page is served by that server either way.
+
+```sh
+uv pip install -e ".[sim,console]"                   # tornado, websockets, PySide6, PyVista
+uv run --no-sync joint-health live --open            # server plus the web page in the browser
+uv run --no-sync joint-health console                # desktop console (starts a server if none runs)
+uv run --no-sync python tools/make_launcher.py       # writes "Microduck Joint Health.bat" and a .lnk
+```
+
+The web page, at `http://127.0.0.1:8770/`, is the bench:
+
+- Operator: forward, sideways and turn commands as typed value and slider, or the keys of upstream's
+  `infer_policy.py` (arrows, A and E, Space to stop), or a gamepad.
+- Test sequences: stand, walk 0.3 m/s, turn 1.0 rad/s each way, and the GATE 1 cycle.
+- Scenario: rows that add friction on one joint (a factor on every BAM friction term) or a mass on
+  the trunk, each with a start time and a duration.
+- Run settings: what drives the joints (policy or gantry), the BAM command delay and its seed, and
+  the supply. Every row shows its source.
+- A schematic of the collision boxes, plots of speed, turn rate, knee heat and knee torque, CSV
+  export of the run, and setup export and import.
+- Report tab: the GATE 0 and GATE 1 summaries from `results/`, as the scripts wrote them.
+
+The console is the operator's screen. It draws the duck from upstream's meshes, read at run time
+from the local `microduck_rl` clone, and puts the six weight-bearing leg joints around it with their
+copper heat over the last 1 s and their torque. Below it: leg copper heat, speed, turn rate, tilt
+against the 60 degree fall threshold, the share of floor force not going through the feet against
+GATE 1's 5 % limit, and the knee left/right ratio. A rate or mean shows "–" until it has 5 s of data.
+The Joints page lists all 15 servos with charts of the selected one; the Events page lists alarms,
+faults and commands, with a CSV export. Every command shows whether the server accepted it.
+
+`--operator-view` hides what only the simulation has (speed and the fault rows) and sets the
+simulation to real time. The launcher opens the console that way. Faults can still be set from the
+web page; the console then lists them as injected. `--page`, `--sequence` and `--screenshot` open a
+page, start a sequence, and save the window to a PNG, for scripted checks.
+
+The `.lnk` and the icon hold absolute paths of this machine, so they are not in Git; run
+`tools/make_launcher.py` again on another machine. Without a console, the app logs to
+`runs/console.log`.
+
 ## Licences
 
 This project is Apache-2.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). It loads
 `pollen-robotics/microduck_rl` (Apache-2.0 code and MJCF) and `Rhoban/bam` (Apache-2.0) at run time
 and copies neither. The STL meshes of `microduck_rl` are CC BY-NC-SA 4.0 and are not redistributed
-here. The policy files of `pollen-robotics/microduck-policies` are downloaded at setup into
-`cache/` and not redistributed; their licence has not been checked. This is an independent project,
-not affiliated with Pollen Robotics.
+here: the console loads them from the local clone when it starts and credits them on screen (duck
+meshes by Pollen Robotics, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)),
+and the web page draws a schematic of the collision boxes instead. The policy files of
+`pollen-robotics/microduck-policies` are downloaded at setup into `cache/` and not redistributed;
+their licence has not been checked. This is an independent project, not affiliated with Pollen
+Robotics.

@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.png binary
 *.npz binary
+# cmd.exe misreads a batch file with LF line endings
+*.bat text eol=crlf

@@ -97,6 +97,39 @@ def test_fetch_policy_prints_where_the_policy_is(monkeypatch, capsys):
     assert capsys.readouterr().out.strip() == str(Path("cache") / "velstand.onnx")
 
 
+def test_live_defaults_to_the_local_port_and_the_policy():
+    args = cli.parse_args(["live"])
+    assert (args.port, args.host, args.mode, args.open) == (8770, "127.0.0.1", "policy", False)
+
+
+def test_live_refuses_an_unknown_mode(capsys):
+    with pytest.raises(SystemExit):
+        cli.parse_args(["live", "--mode", "flying"])
+    assert "--mode" in capsys.readouterr().err
+
+
+def test_live_says_where_a_running_server_is_instead_of_starting_a_second_one(monkeypatch, capsys):
+    from joint_health.live import server
+    monkeypatch.setattr(server, "ours_on", lambda port, timeout=1.0: True)
+
+    assert cli.main(["live"]) == 0
+
+    assert "already running" in capsys.readouterr().out
+
+
+def test_console_flags():
+    args = cli.parse_args(["console", "--operator-view", "--screenshot", "shot.png"])
+    assert args.operator_view and args.screenshot == "shot.png" and args.port == 8770
+    assert args.screenshot_after == 6.0 and args.page == "overview" and args.sequence is None
+
+
+def test_console_can_open_a_page_and_start_a_test_sequence():
+    args = cli.parse_args(["console", "--page", "joints", "--sequence", "walk", "--screenshot-after", "14"])
+    assert args.page == "joints" and args.sequence == "walk" and args.screenshot_after == 14.0
+    with pytest.raises(SystemExit):
+        cli.parse_args(["console", "--sequence", "dance"])
+
+
 @pytest.mark.sim
 def test_run_writes_the_run_file_and_prints_the_knee_heat(tmp_path, capsys):
     pytest.importorskip("mujoco")

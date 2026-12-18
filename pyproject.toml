@@ -23,6 +23,10 @@ sim = [
     "colorama",
     "onnxruntime",
 ]
+# joint-health live: the local server and its web page
+live = ["tornado>=6.4", "websockets>=14"]
+# joint-health console: the desktop console (it starts or joins the same server)
+console = ["microduck-joint-health[live]", "PySide6>=6.7", "pyvista>=0.44", "pillow"]
 dev = ["pytest>=8"]
 
 [project.scripts]

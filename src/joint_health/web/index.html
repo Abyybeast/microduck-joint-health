@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Microduck joint health: live simulation</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/figure.css">
+</head>
+<body>
+<div id="fig">
+  <div id="title">
+    <b>Microduck joint health</b>
+    <span>Simulation, not the real robot. Heat is motor copper loss; temperature is not modelled yet.</span>
+    <nav class="tabs">
+      <button id="tab-interactive" class="on">Interactive</button>
+      <button id="tab-report" title="No 3D study or Electronics tab: see the report's first section">Report</button>
+    </nav>
+  </div>
+  <div id="interactive" class="tabpage">
+    <div id="toolbar"></div>
+    <div id="main">
+      <div id="panel"></div>
+      <div id="anim" class="box"><canvas></canvas></div>
+      <div id="plots" class="box"><canvas></canvas></div>
+    </div>
+  </div>
+  <div id="report" class="tabpage reportpage" style="display:none"></div>
+  <div id="status">Connecting to the local simulation server…</div>
+</div>
+<script src="/static/plot.js"></script>
+<script src="/static/schematic.js"></script>
+<script src="/static/report.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
