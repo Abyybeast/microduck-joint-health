@@ -57,7 +57,7 @@ The squat commands 0.4 rad of knee travel per 1 s cycle. Travel is the mean per 
 | Squat | Left knee [W] | Right knee [W] | L/R ratio | Knee travel per cycle L / R [rad] | Knee stalls at L / R [s] | Trunk height [m] |
 |---|---|---|---|---|---|---|
 | With the command delay, 5 seeds | 0.965 (0.963 to 0.968) | 0.946 (0.945 to 0.949) | 1.02 (1.02 to 1.02) | 0.021 / 0.022 | 11 or 7 / 7 | 0.085 (0.085 to 0.085) |
-| Without the delay (GATE 0 settings), 1 run | 0.966 | 0.948 | 1.02 | 0.021 / 0.022 | 7 / 7 | 0.085 |
+| Without the delay, 1 run (this 30 s run and 5-30 s window, not GATE 0's 22 s and 2-22 s) | 0.966 | 0.948 | 1.02 | 0.021 / 0.022 | 7 / 7 | 0.085 |
 
 ## Copper heat by joint, mean over seeds [W]
 

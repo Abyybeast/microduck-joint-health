@@ -52,7 +52,7 @@ Three things in that report limit what the numbers mean:
 of training, on 5 seeds of 30 s each, measured from t = 5 s to 30 s.
 
 - Walking on a 0.3 m/s command, the duck moves at 0.158 m/s along its heading (0.157 to 0.159 over
-  the seeds) and covers 3.50 to 3.64 m in a straight line. No seed falls, the tilt stays below 5.8
+  the seeds) and covers 3.50 to 3.64 m in a straight line. No seed falls, the largest tilt is 5.8
   degrees, and the feet carry all the vertical force.
 - The ten leg servos produce 2.95 W of copper heat walking against 0.84 W standing. The lowest
   walking seed has 3.43 times the highest standing seed; the criterion, fixed before the batch, was
@@ -69,18 +69,19 @@ What limits these numbers:
   copper heat and the left 0.233 W, a left/right ratio of 0.52, while the feet carry 4.07 N and
   3.98 N and the two knee angles differ by 0.03 rad. The policy sets the right knee target to
   -0.234 rad and the left to -0.132 rad (right side mirrored), so the right knee motor pushes with
-  0.149 N m against 0.107 N m. With equal foot loads, that extra torque carries no weight: the legs
-  squeeze against each other. The ratio is 0.82 walking, 0.65 turning left and 0.79 turning right.
+  0.149 N m against 0.107 N m. Why the policy loads the right knee more is not established here; no
+  script in this repository measures where the weight sits under each foot. The ratio is 0.82
+  walking, 0.65 turning left and 0.79 turning right.
   A healthy duck standing under this policy (0.52) looks like the GATE 0 squat with five times the
   friction on the left knee (0.56). A detector therefore cannot judge a joint against its mirror
   twin; it needs a healthy baseline per joint and per scenario.
 - The squat is still the stalling squat of GATE 0. The knees stop following at t = 7 s (on one seed
-  the left knee at 11 s), and over the window they move 0.021 rad per cycle against 0.4 rad
+  the left knee at 11 s), and over the window they move 0.021 to 0.022 rad per cycle against 0.4 rad
   commanded. The squat rows describe a held, sinking crouch on the gantry. The command delay barely
   changes it: 0.965 W on the left knee with the delay, 0.966 W without.
 - One policy and one servo model. The runs use the production servo mix (metal gears on the hip
-  pitches, knees and neck pitch), upstream's default. The v11 manifest lists this policy as trained
-  on plastic gears (`"servos": "xl330"`).
+  pitches, knees and neck pitch), upstream's default. The v11 manifest describes the set's robot as
+  `"servos": "xl330"` and does not say which servo mix the policy was trained with.
 
 ## Setup
 

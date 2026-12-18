@@ -372,7 +372,7 @@ def main() -> int:
           f"{aggregates['squat']['right_knee_cycle_travel_rad']['mean']:.3f}",
           f"{stalls(squats, 'left_knee_stall_s')} / {stalls(squats, 'right_knee_stall_s')}",
           cell(aggregates["squat"]["trunk_height_mean_m"], 3)],
-         ["Without the delay (GATE 0 settings), 1 run",
+         ["Without the delay, 1 run (this 30 s run and 5-30 s window, not GATE 0's 22 s and 2-22 s)",
           f"{no_delay_row['left_knee_copper_w']:.3f}", f"{no_delay_row['right_knee_copper_w']:.3f}",
           f"{no_delay_row['knee_ratio']:.2f}",
           f"{no_delay_row['left_knee_cycle_travel_rad']:.3f} / "
