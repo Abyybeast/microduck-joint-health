@@ -1,0 +1,256 @@
+{
+  "gate": {
+    "reference_table_ok": true,
+    "energy_balance_ok": true,
+    "step_check_ok": true,
+    "sensitivity_plot": "results/gate2/gate2.png",
+    "passed": true
+  },
+  "parameters": {
+    "capacity_j_per_k": 13.5,
+    "resistance_k_per_w": 24.0,
+    "ambient_c": 25.0,
+    "limit_c": 70.0
+  },
+  "sources": {
+    "capacity_j_per_k": "estimate: 18 g (ROBOTIS XL330-M288-T datasheet) at an assumed 0.75 J/(g K); confirm with a heating and cooling test on one servo",
+    "resistance_k_per_w": "estimate: about 42 cm^2 of case surface (20 x 34 x 26 mm, ROBOTIS) at an assumed h = 10 W/(m^2 K); confirm with the same test, or a robotctl endurance log",
+    "ambient_c": "estimate: room temperature, configurable",
+    "limit_c": "datasheet: ROBOTIS XL330-M288-T, Temperature Limit(31) default 70 degC, 1 degC steps"
+  },
+  "time_constant_s": 324.0,
+  "factors": [
+    0.7,
+    1.0,
+    1.3
+  ],
+  "duration_s": 3600.0,
+  "window_s": [
+    5.0,
+    30.0
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "heat_definition": "copper loss (motor torque / kt)^2 * R plus friction heat -tau_f * omega, per 5 ms step of the GATE 1 runs",
+  "reference_table": [
+    {
+      "current_a": 0.5,
+      "heat_w": 0.63,
+      "plan_heat_w": 0.63,
+      "steady_c": 40.120000000000005,
+      "plan_steady_c": 40.0,
+      "time_to_limit_s": null,
+      "plan_time_s": null,
+      "ok": true
+    },
+    {
+      "current_a": 0.86,
+      "heat_w": 1.863792,
+      "plan_heat_w": 1.86,
+      "steady_c": 69.731008,
+      "plan_steady_c": 70.0,
+      "time_to_limit_s": null,
+      "plan_time_s": null,
+      "ok": true
+    },
+    {
+      "current_a": 1.0,
+      "heat_w": 2.52,
+      "plan_heat_w": 2.52,
+      "steady_c": 85.48,
+      "plan_steady_c": 85.0,
+      "time_to_limit_s": 441.53549184194156,
+      "plan_time_s": 440.0,
+      "ok": true
+    },
+    {
+      "current_a": 1.71,
+      "heat_w": 7.368732,
+      "plan_heat_w": 7.37,
+      "steady_c": 201.84956799999998,
+      "plan_steady_c": null,
+      "time_to_limit_s": 95.13865904446749,
+      "plan_time_s": 95.0,
+      "ok": true
+    }
+  ],
+  "checks": {
+    "energy_closure_max_relative": 6.719284212772125e-11,
+    "step_change_max_k": 1.059202652697877e-06,
+    "ripple_vs_mean_max_k": 0.018974228701338802,
+    "negative_friction_share_max": 0.008077631994630192
+  },
+  "scenarios": {
+    "stand": {
+      "hottest_joint": "right_knee",
+      "copper_w": 0.4496697904777519,
+      "friction_w": 2.6196942384659787e-05,
+      "heat_w": 0.4496959874201369,
+      "temp_c": {
+        "10_min": {
+          "nominal": 34.06253350894706,
+          "min": 31.539280272549878,
+          "max": 37.144377649021166
+        },
+        "30_min": {
+          "nominal": 35.73905827675473,
+          "min": 32.52881794751617,
+          "max": 38.98209047395861
+        },
+        "60_min": {
+          "nominal": 35.752994857144195,
+          "min": 32.498593747640975,
+          "max": 38.988229310781605
+        }
+      },
+      "steady_c": {
+        "nominal": 35.79270369808329,
+        "min": 32.5548925886583,
+        "max": 39.03051480750827,
+        "seed_min": 35.51714473090615,
+        "seed_max": 36.02975179542195
+      },
+      "time_to_limit_s": null,
+      "highest_any_combination_c": 39.057255257324535
+    },
+    "walk": {
+      "hottest_joint": "right_knee",
+      "copper_w": 0.909408234661298,
+      "friction_w": 0.1599660533303178,
+      "heat_w": 1.0693742879916068,
+      "temp_c": {
+        "10_min": {
+          "nominal": 46.620497948527344,
+          "min": 40.60470805866697,
+          "max": 53.980172108952985
+        },
+        "30_min": {
+          "nominal": 50.59598412928135,
+          "min": 42.9486601752955,
+          "max": 58.33322603983318
+        },
+        "60_min": {
+          "nominal": 50.64562511124454,
+          "min": 42.93732878408178,
+          "max": 58.339205819016115
+        }
+      },
+      "steady_c": {
+        "nominal": 50.66498291179856,
+        "min": 42.965488038259,
+        "max": 58.36447778533814,
+        "seed_min": 50.345861042570306,
+        "seed_max": 51.12182374802372
+      },
+      "time_to_limit_s": null,
+      "highest_any_combination_c": 58.41702972357106
+    },
+    "turn_left": {
+      "hottest_joint": "right_knee",
+      "copper_w": 0.9065161148225134,
+      "friction_w": 0.1369786999924319,
+      "heat_w": 1.0434948148149477,
+      "temp_c": {
+        "10_min": {
+          "nominal": 46.112217860751365,
+          "min": 40.23900004473628,
+          "max": 53.30100008308131
+        },
+        "30_min": {
+          "nominal": 49.94798074745438,
+          "min": 42.492304627443005,
+          "max": 57.48570859382472
+        },
+        "60_min": {
+          "nominal": 50.04294802442914,
+          "min": 42.52971983236401,
+          "max": 57.556066978332666
+        }
+      },
+      "steady_c": {
+        "nominal": 50.04387555555874,
+        "min": 42.53071288889112,
+        "max": 57.55703822222637,
+        "seed_min": 49.98542747484618,
+        "seed_max": 50.095917128399925
+      },
+      "time_to_limit_s": null,
+      "highest_any_combination_c": 57.57190184160503
+    },
+    "turn_right": {
+      "hottest_joint": "right_knee",
+      "copper_w": 0.7852759048134375,
+      "friction_w": 0.14880299965203275,
+      "heat_w": 0.934078904465472,
+      "temp_c": {
+        "10_min": {
+          "nominal": 43.89616985101206,
+          "min": 38.63882570328218,
+          "max": 50.32924773466672
+        },
+        "30_min": {
+          "nominal": 47.339516631162624,
+          "min": 40.66389508122368,
+          "max": 54.090090865129014
+        },
+        "60_min": {
+          "nominal": 47.411199175711744,
+          "min": 40.68246582406817,
+          "max": 54.13393623320886
+        }
+      },
+      "steady_c": {
+        "nominal": 47.41789370717133,
+        "min": 40.69252559501993,
+        "max": 54.14326181932273,
+        "seed_min": 47.15415444191862,
+        "seed_max": 47.6470382765819
+      },
+      "time_to_limit_s": null,
+      "highest_any_combination_c": 54.16787606081992
+    },
+    "squat": {
+      "hottest_joint": "left_knee",
+      "copper_w": 0.964808598664243,
+      "friction_w": 0.0019898588986490616,
+      "heat_w": 0.9667984575628877,
+      "temp_c": {
+        "10_min": {
+          "nominal": 44.66595104860459,
+          "min": 39.20259811228967,
+          "max": 51.37625363710955
+        },
+        "30_min": {
+          "nominal": 48.23551160420652,
+          "min": 41.29995717684048,
+          "max": 55.2713490427024
+        },
+        "60_min": {
+          "nominal": 48.32742283646611,
+          "min": 41.33796701612976,
+          "max": 55.34193874424021
+        }
+      },
+      "steady_c": {
+        "nominal": 48.20316298150931,
+        "min": 41.24221408705651,
+        "max": 55.1641118759621,
+        "seed_min": 48.150719102434735,
+        "seed_max": 48.27571936869721
+      },
+      "time_to_limit_s": null,
+      "highest_any_combination_c": 55.34742845201736
+    }
+  },
+  "hottest_anywhere": {
+    "scenario": "walk",
+    "joint": "right_knee",
+    "temp_c": 58.41702972357106
+  },
+  "elapsed_s": 22.2
+}

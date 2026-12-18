@@ -50,3 +50,6 @@ jobs:
 
       - name: GATE 1 walking data
         run: uv run --no-sync python scripts/gate1_walking.py
+
+      - name: GATE 2 thermal model (reads the GATE 1 runs)
+        run: uv run --no-sync python scripts/gate2_thermal.py
