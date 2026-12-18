@@ -27,9 +27,10 @@ The main objection is already written in `body_server.py`: the simulated current
 amps from a simulated torque would be a fiction with a unit. The same applies here, and I would keep
 the flag and its docs honest about it:
 
-- The heat is an estimate. C and R_th are assumptions (in my runs C = 13.5 J/K and R_th = 24 K/W,
-  from the case size and mass in the ROBOTIS sheet, so a time constant of 324 s); a 30 % error in R_th
-  moves every steady temperature by 30 % of its rise above the air.
+- The heat is an estimate. C and R_th are assumptions: in my runs C = 13.5 J/K (the XL330's 18 g at
+  an assumed 0.75 J/(g K)) and R_th = 24 K/W (about 42 cm^2 of case at an assumed 10 W/(m^2 K)), so a
+  time constant of 324 s. A 30 % error in R_th moves every steady temperature by 30 % of its rise
+  above the air.
 - What it does give: a temperature that rises with load and falls at rest, so the health report, the
   60 °C counter and anything built on them can be exercised in simulation, without claiming to match
   a real servo.
