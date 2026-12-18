@@ -86,6 +86,7 @@ def criterion(summary) -> dict:
             "residual_false_alarms_per_hour": res["false_alarms_per_hour"],
             "baseline_false_alarms_per_hour": base["false_alarms_per_hour"],
             "more_detections": res["detected"] > base["detected"], "false_alarm_rate_ok": rate_ok,
+            "limit_per_hour": CRITERION_FALSE_ALARMS_PER_HOUR,
             "residual_beats_baseline": bool(res["detected"] > base["detected"] and rate_ok)}
 
 

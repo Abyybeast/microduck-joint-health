@@ -110,6 +110,7 @@
   "baseline_false_alarms_per_hour": 0.08043614264009295,
   "more_detections": true,
   "false_alarm_rate_ok": false,
+  "limit_per_hour": 0.5,
   "residual_beats_baseline": false
  },
  "test_runs": 190,

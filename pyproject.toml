@@ -28,6 +28,8 @@ live = ["tornado>=6.4", "websockets>=14"]
 # joint-health console: the desktop console (it starts or joins the same server)
 console = ["microduck-joint-health[live]", "PySide6>=6.7", "pyvista>=0.44", "pillow"]
 dev = ["pytest>=8"]
+# video and image tools (scripts/m5_*.py): Playwright drives an installed Google Chrome
+media = ["playwright>=1.47", "pillow"]
 
 [project.scripts]
 joint-health = "joint_health.cli:main"

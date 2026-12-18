@@ -1,6 +1,6 @@
 """Microduck Joint Health console: a desktop monitor for the 15 servos of the simulated duck.
 
-    joint-health console [--operator-view] [--port 8770] [--screenshot PNG]
+    joint-health console [--operator-view] [--port 8770] [--screenshot PNG] [--record DIR]
 
 Pages: Overview (the duck in 3D with a callout per weight-bearing leg joint, run control, KPIs,
 events), Joints (all 15 servos, charts of the selected one), Events (every event, filter, CSV).
@@ -799,6 +799,45 @@ def _logging():
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
 
+class Recorder:
+    """Frames of the whole window for a video: ``frame_00000.png``, ... in ``out_dir``.
+
+    ``grab_frame`` refreshes the window and its 3D view, saves one frame and says whether
+    more are wanted; ``start`` calls it from a timer at ``fps`` and then calls ``on_done``.
+    Grabbing renders the widgets themselves, so it works with the screen locked or offscreen.
+    """
+
+    def __init__(self, window, out_dir, fps: float = 15.0, seconds: float = 10.0):
+        self.window, self.out = window, Path(out_dir)
+        self.frames = max(1, round(fps * seconds))
+        self.interval_ms = max(1, round(1000.0 / fps))
+        self.count = 0
+        self.out.mkdir(parents=True, exist_ok=True)
+        self._timer = None
+
+    def grab_frame(self) -> bool:
+        w = self.window
+        w.pump()
+        w.refresh(force=True)
+        w.view.render()
+        w.grab().save(str(self.out / f"frame_{self.count:05d}.png"))
+        self.count += 1
+        return self.count < self.frames
+
+    def start(self, on_done=lambda: None):
+        self._timer = QTimer()
+        self._timer.setInterval(self.interval_ms)
+
+        def tick():
+            if not self.grab_frame():
+                self._timer.stop()
+                log.info("recorded %d frames to %s", self.count, self.out)
+                on_done()
+
+        self._timer.timeout.connect(tick)
+        self._timer.start()
+
+
 def main(args) -> int:
     """``joint-health console``: join the live server on the port, or start it, then open the window."""
     from ..live import server
@@ -838,12 +877,22 @@ def main(args) -> int:
     if getattr(args, "page", None):
         w.go({"overview": 0, "joints": 1, "events": 2}[args.page])
     w.showMaximized()
+    size = getattr(args, "record_size", None) or ("1920x1080" if getattr(args, "record", None) else None)
+    if size:
+        # a fixed size, so frames match from machine to machine (offscreen has no real screen)
+        width, height = (int(v) for v in size.lower().split("x"))
+        w.showNormal()
+        w.resize(width, height)
     QTimer.singleShot(2500, lambda: log_fit(w))
     if args.screenshot:
         shot = Path(args.screenshot)
         delay = int(1000 * getattr(args, "screenshot_after", 6.0))
         QTimer.singleShot(delay, lambda: (w.refresh(force=True), w.view.render(), w.grab().save(str(shot)),
                                           app.quit()))
+    if getattr(args, "record", None):
+        w.recorder = Recorder(w, args.record, fps=args.record_fps, seconds=args.record_seconds)
+        delay = int(1000 * getattr(args, "screenshot_after", 6.0))
+        QTimer.singleShot(delay, lambda: w.recorder.start(on_done=app.quit))
     try:
         return app.exec()
     finally:

@@ -12,6 +12,8 @@ runs/
 cache/
 renders/
 .tmp/
+# captured frames and encoded videos (scripts/m5_capture.py, m5_video.py, m5_social.py)
+/media/
 
 # upstream clones and downloaded policies never live in this repo
 upstream/
