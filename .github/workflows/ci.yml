@@ -27,7 +27,7 @@ jobs:
       - name: Install the light simulation environment
         run: |
           uv venv
-          uv pip install -e ".[sim,dev]"
+          uv pip install -e ".[sim,live,dev]"   # the console extra (Qt, VTK) is left out: its tests skip
           uv pip install --no-deps "better-actuator-models @ git+https://github.com/Rhoban/bam.git@${BAM_COMMIT}"
 
       - name: Fetch microduck_rl at the pinned commit
