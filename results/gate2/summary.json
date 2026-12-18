@@ -251,6 +251,5 @@
     "scenario": "walk",
     "joint": "right_knee",
     "temp_c": 58.41702972357106
-  },
-  "elapsed_s": 22.2
+  }
 }

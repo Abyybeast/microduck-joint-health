@@ -262,8 +262,8 @@ def main() -> int:
         ])
 
     # every servo, every scenario: csv
-    with open(RESULTS / "joints.csv", "w", newline="") as handle:
-        writer = csv.writer(handle)
+    with (RESULTS / "joints.csv").open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(["scenario", "joint", "copper_w", "friction_w", "heat_w",
                          "temp_30min_c", "temp_30min_min_c", "temp_30min_max_c",
                          "steady_c", "steady_min_c", "steady_max_c"])
@@ -313,9 +313,9 @@ def main() -> int:
         "scenarios": scenario_summary,
         "hottest_anywhere": {"scenario": hottest_kind, "joint": scenario_summary[hottest_kind]["hottest_joint"],
                              "temp_c": highest},
-        "elapsed_s": round(time.time() - started, 1),
     }
-    (RESULTS / "summary.json").write_text(json.dumps(summary, indent=2))
+    (RESULTS / "summary.json").write_text(
+        json.dumps(summary, indent=2) + "\n", encoding="utf-8", newline="\n")
 
     ref_rows = [[f"{r['current_a']:.2f} A", f"{r['heat_w']:.2f} W ({r['plan_heat_w']:.2f})",
                  f"{r['steady_c']:.1f} degC" + (f" ({r['plan_steady_c']:.0f})" if r["plan_steady_c"] else
@@ -425,8 +425,8 @@ def main() -> int:
         "is not checked.",
         "",
     ]
-    (RESULTS / "report.md").write_text("\n".join(lines))
-    print(f"GATE 2 checks: {'passed' if gate['passed'] else 'FAILED'} ({summary['elapsed_s']} s); "
+    (RESULTS / "report.md").write_text("\n".join(lines), encoding="utf-8", newline="\n")
+    print(f"GATE 2 checks: {'passed' if gate['passed'] else 'FAILED'} ({time.time() - started:.1f} s); "
           f"highest {highest:.1f} degC ({hottest_kind})")
     return 0 if gate["passed"] else 1
 
