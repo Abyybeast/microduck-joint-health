@@ -1,5 +1,6 @@
 {
-  "gate": {
+  "gate": "GATE 2",
+  "verdict": {
     "reference_table_ok": true,
     "energy_balance_ok": true,
     "step_check_ok": true,

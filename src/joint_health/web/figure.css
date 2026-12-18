@@ -147,7 +147,7 @@ table.rep code { font: 11px Consolas, monospace; }
   #title span { display: none; }
   #main { display: flex; flex-direction: column; }
   #anim { height: 52vh; order: 1; }
-  #plots { height: 460px; order: 2; }
+  #plots { height: 560px; order: 2; }
   #panel { order: 3; overflow: visible; }
   #status { flex-wrap: wrap; white-space: normal; row-gap: 2px; }
   #status small { margin-left: 0; }

@@ -5,6 +5,10 @@ Rows come every 20 ms of simulated time (4 physics steps, the policy period).
 Heat and torque in a row are means over its 4 steps; ``cu1_*`` is the copper heat
 over the last 1 s. :meth:`LiveSession.stats` gives means over the last 5 s, and
 only once 5 s have run since the last reset.
+
+``T_*`` is the model temperature of each servo at the end of the row: one thermal
+node per servo (:mod:`joint_health.thermal`), stepped exactly at every physics step
+with that step's copper and friction heat, from the ambient temperature at the reset.
 """
 
 from __future__ import annotations
@@ -16,9 +20,14 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import gait, policies
+from .. import gait, policies, thermal
 from .. import sim_runner as sr
 from . import params as P
+
+#: what the servo firmware does past its limit (ROBOTIS XL330-M288-T e-Manual, Temperature Limit(31) and
+#: Shutdown(63)); the simulation keeps the torque on, so the text says what the real servo would do
+LIMIT_NOTE = ("the real servo sets its Overheating Error and, with the default Shutdown(63) = 53 (overheating "
+              "bit set), turns its torque off; this simulation keeps the torque on")
 
 LOG_STEPS = 4  # physics steps per row: 20 ms
 WINDOW_S = 5.0  # statistics window
@@ -107,6 +116,18 @@ class LiveSession:
                 value = float(value)
                 if value < 0:
                     raise ValueError("the voltage sag gain cannot be negative")
+            elif key in ("capacity_j_per_k", "resistance_k_per_w"):
+                value = float(value)
+                if not value > 0:
+                    raise ValueError("a heat capacity and a thermal resistance must be positive")
+            elif key == "ambient_c":
+                value = float(value)
+                if value < -273.15:
+                    raise ValueError("the air cannot be below absolute zero")
+            elif key == "limit_c":
+                value = float(value)
+                if not 0.0 <= value <= 100.0:
+                    raise ValueError("the firmware Temperature Limit takes 0 to 100 °C")
             self.settings[key] = value
 
     def scenario(self) -> sr.Scenario:
@@ -138,6 +159,9 @@ class LiveSession:
         self._row_dt = LOG_STEPS * self.session.scenario.timestep
         self._short_rows = int(round(SHORT_S / self._row_dt))
         self._feet = OffFeetWatch(self._short_rows)
+        self.thermal = thermal.ThermalParams(**{k: float(self.settings[k]) for k in P.THERMAL_IDS})
+        self.temp = np.full(len(self.joint_names), self.thermal.ambient_c)
+        self._over_limit = np.zeros(len(self.joint_names), dtype=bool)  # a servo that starts past it alarms too
         self.started_wall = time.time()
 
     def reset(self, settings: dict | None = None) -> None:
@@ -244,7 +268,10 @@ class LiveSession:
             self._sequence_tick(t)
             if self.faults or self._applied_mass or any(s != 1.0 for s in self.session.friction_scale.values()):
                 self._apply_faults(t)
-            self._block.append(self.session.step())
+            out = self.session.step()
+            self.temp = thermal.step_c(self.temp, out["copper_w"] + out["friction_w"],
+                                       self.session.scenario.timestep, self.thermal)
+            self._block.append(out)
             if len(self._block) == LOG_STEPS:
                 self._emit_row()
         return count
@@ -305,7 +332,13 @@ class LiveSession:
             row["cu_" + name] = _r(cu[i])
             row["fr_" + name] = _r(fr[i])
             row["cu1_" + name] = _r(cu1[i])
+            row["T_" + name] = _r(self.temp[i])
         self._rows.append(row)
+        over = self.temp > self.thermal.limit_c
+        for i in np.flatnonzero(over & ~self._over_limit):
+            self._event("alarm", f"{self.joint_names[i]} passed its {self.thermal.limit_c:g} °C Temperature Limit "
+                                 f"at t = {t:.2f} s (model {self.temp[i]:.1f} °C): {LIMIT_NOTE}")
+        self._over_limit = over
         if change == "down":
             self._event("alarm", f"off its feet: {100 * self._feet.share:.1f} % of the floor force goes through "
                                  f"other parts over the last {SHORT_S:g} s (GATE 1 limit "
@@ -345,7 +378,15 @@ class LiveSession:
         pos = np.array([h["pos"] for h in hist])
         quat = np.array([h["quat"] for h in hist])
         left, right = names.index("left_knee"), names.index("right_knee")
+        heat = cu + fr
+        steady = thermal.steady_state_c(heat, self.thermal)
+        to_limit = thermal.time_to_limit_s(self.temp, heat, self.thermal)
         out.update({
+            "temp_c": {n: float(self.temp[i]) for i, n in enumerate(names)},
+            "steady_c": {n: float(steady[i]) for i, n in enumerate(names)},
+            "time_to_limit_s": {n: None if math.isinf(to_limit[i]) else float(to_limit[i])
+                                for i, n in enumerate(names)},
+            "limit_c": self.thermal.limit_c,
             "ready": True,
             "copper_w": {n: float(cu[i]) for i, n in enumerate(names)},
             "friction_w": {n: float(fr[i]) for i, n in enumerate(names)},
@@ -393,6 +434,8 @@ class LiveSession:
             row = dict(p)
             if p["id"] in self.settings:
                 row["value"] = self.settings[p["id"]]
+            elif p["id"] == "time_constant_s":
+                row["value"] = self.thermal.time_constant_s
             rows.append(row)
         return rows + P.servo_rows(self.joint_names, self.session.motor_params(), self.session.servo_overrides)
 
@@ -433,7 +476,7 @@ class LiveSession:
             "params": params, "commands": commands,
             "faults": self.faults, "fault_kinds": P.FAULT_KINDS,
             "sequences": [{"id": k, "label": v["label"], "length_s": v["length_s"]} for k, v in P.SEQUENCES.items()],
-            "settings": self.settings, "meta": self.meta(),
+            "settings": self.settings, "defaults": dict(P.DEFAULT_SETTINGS), "meta": self.meta(),
             "provenance": P.provenance(params + P.COMMANDS),
             "window_s": WINDOW_S, "log_dt": self._row_dt, "short_s": SHORT_S,
             "status": self.status(), "pose": self.pose(), "schematic": self.schematic(),

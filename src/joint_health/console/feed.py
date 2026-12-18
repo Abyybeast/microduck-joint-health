@@ -103,10 +103,26 @@ class Feed:
             row = self.last_row or {}
             index = self.joints.index(joint)
             anchor = self.pose["joint_pos"][index] if self.pose else (0.0, 0.0, 0.0)
+            s = self.stats if self.ready() else {}
             out.append({"joint": joint, "servo": self.servo.get(joint, ""),
                         "copper_w": row.get("cu1_" + joint), "torque_nm": row.get("tau_" + joint),
+                        "temp_c": row.get("T_" + joint),
+                        "steady_5s_c": (s.get("steady_c") or {}).get(joint),
                         "anchor": tuple(anchor)})
         return out
+
+    def limit_c(self) -> float | None:
+        """The servo firmware's Temperature Limit of this run, from the run settings."""
+        return (self.init or {}).get("settings", {}).get("limit_c")
+
+    def hottest(self) -> tuple[str | None, float | None]:
+        """The servo with the highest model temperature in the last row, and that temperature."""
+        row = self.last_row or {}
+        temps = [(row["T_" + j], j) for j in self.joints if row.get("T_" + j) is not None]
+        if not temps:
+            return None, None
+        temp, joint = max(temps)
+        return joint, temp
 
     def joint_table(self) -> list[dict]:
         row = self.last_row or {}
@@ -121,6 +137,9 @@ class Feed:
                 "copper_5s_w": (s.get("copper_w") or {}).get(joint),
                 "friction_5s_w": (s.get("friction_w") or {}).get(joint),
                 "torque_rms_5s_nm": (s.get("torque_rms") or {}).get(joint),
+                "temp_c": row.get("T_" + joint),
+                "steady_5s_c": (s.get("steady_c") or {}).get(joint),
+                "time_to_limit_s": (s.get("time_to_limit_s") or {}).get(joint),
                 "friction_scale": scale.get(joint, 1.0),
             })
         return table

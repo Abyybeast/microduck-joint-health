@@ -61,6 +61,17 @@ def fmt(value, digits=2, dash="–") -> str:
     return f"{value:.{digits}f}"
 
 
+def duration_text(seconds, known: bool) -> str:
+    """Time to the limit: "–" before the 5 s window is full, "never" when the steady state stays under it."""
+    if not known:
+        return "–"
+    if seconds is None:
+        return "never"
+    if seconds <= 0:
+        return "past it"
+    return f"{seconds:.0f} s" if seconds < 600 else f"{seconds / 60:.1f} min"
+
+
 def logo_pixmap(size=30) -> QPixmap:
     """The console's logo: an orange tile with a white joint ring and an orange axle."""
     pm = QPixmap(size * 2, size * 2)
@@ -193,7 +204,9 @@ class Console(QMainWindow):
         self.sim_pill.setFont(T.font(9))
         self.sim_pill.setStyleSheet(f"background:{T.ACCENT_SOFT}; border-radius:11px; padding:4px 11px;")
         self.sim_pill.setToolTip("Every value here comes from the MuJoCo simulation with the BAM servo model.\n"
-                                 "Heat is motor copper loss; temperature is not modelled yet (milestones M2 and M3).")
+                                 "Temperature is a model: one thermal node per servo, heated by its copper and\n"
+                                 "friction heat, with an assumed heat capacity and thermal resistance (PLAN.md\n"
+                                 "section 4). The health score and the detector alarms come with milestone M3.")
         h.addWidget(self.sim_pill)
         h.addSpacing(6)
         self.link_pill = QPushButton()
@@ -273,7 +286,8 @@ class Console(QMainWindow):
         hero.body.addLayout(hl)
         credit = muted(f"{CREDIT}. Licence: {LICENCE_URL}", 7.5)
         credit.setToolTip("The meshes are read at run time from the microduck_rl clone on this computer and are\n"
-                          "not part of this repository. Callouts: copper heat of the servo, 1 s mean, and torque.")
+                          "not part of this repository. Callouts: model temperature of the servo, its copper heat\n"
+                          "over the last 1 s, and its torque.")
         hero.body.addWidget(credit)
         g.addWidget(hero, 1, 0)
         # KPIs, 5 s windows
@@ -285,9 +299,12 @@ class Console(QMainWindow):
         self.k_tilt = KpiCard("Max tilt", "deg", f"last 5 s, falls at {FALL_TILT_DEG:.0f}", bar=True)
         self.k_feet = KpiCard("Off its feet", "%", f"last 1 s, limit {OFF_FEET_LIMIT:.0f} %", bar=True)
         self.k_ratio = KpiCard("Knee heat L/R", "", "5 s, copper, left / right")
+        self.k_temp = KpiCard("Hottest servo", "°C", "model", bar=True)
         self.k_feet.setToolTip("Share of the floor contact force that goes through parts other than the feet,\n"
                                "over the last 1 s. GATE 1 counts a run with more than 5 % as off its feet.")
-        for k in (self.k_heat, self.k_speed, self.k_turn, self.k_tilt, self.k_feet, self.k_ratio):
+        self.k_temp.setToolTip("Model temperature of the hottest servo now. The mark on the bar is the firmware's\n"
+                               "Temperature Limit(31). Heat capacity and thermal resistance are assumed values.")
+        for k in (self.k_temp, self.k_heat, self.k_speed, self.k_turn, self.k_tilt, self.k_feet, self.k_ratio):
             shadow(k, 18, 3, 12)
             k.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)     # one height for the whole row
             krow.addWidget(k, 1)
@@ -418,7 +435,13 @@ class Console(QMainWindow):
         shadow(card, 18, 3, 12)
         self.t_joints = table(["Joint", "Servo model", "Angle (rad)", "Target (rad)", "Torque (N m)",
                                "Copper 1 s (W)", "Copper 5 s (W)", "Friction 5 s (W)", "Torque RMS 5 s (N m)",
-                               "Friction factor"])
+                               "Temp. (°C)", "Steady state 5 s (°C)", "Time to limit", "Friction factor"])
+        tips = {9: "Model temperature now: one thermal node per servo, assumed heat capacity and thermal resistance",
+                10: "Where the temperature settles if the heat of the last 5 s goes on",
+                11: "Time until the Temperature Limit(31) at the heat of the last 5 s; never if the steady state "
+                    "stays under it"}
+        for col, tip in tips.items():
+            self.t_joints.horizontalHeaderItem(col).setToolTip(tip)
         self.t_joints.setMinimumHeight(300)
         self.t_joints.itemSelectionChanged.connect(self._joint_selected)
         card.body.addWidget(self.t_joints)
@@ -428,10 +451,13 @@ class Console(QMainWindow):
         self.c_heat_card = Card("Copper heat, 1 s mean")
         self.c_heat = Chart("time (s)", "W")
         self.c_heat_card.body.addWidget(self.c_heat)
+        self.c_temp_card = Card("Model temperature")
+        self.c_temp = Chart("time (s)", "°C")
+        self.c_temp_card.body.addWidget(self.c_temp)
         self.c_angle_card = Card("Angle and target")
         self.c_angle = Chart("time (s)", "rad")
         self.c_angle_card.body.addWidget(self.c_angle)
-        for c in (self.c_heat_card, self.c_angle_card):
+        for c in (self.c_heat_card, self.c_temp_card, self.c_angle_card):
             shadow(c, 18, 3, 12)
             charts.addWidget(c, 1)
         g.addLayout(charts, 2)
@@ -559,9 +585,9 @@ class Console(QMainWindow):
         for r, joint in enumerate(self.feed.joints):
             self.t_joints.setItem(r, 0, cell(pretty(joint)))
             self.t_joints.setItem(r, 1, cell(self.feed.servo.get(joint, ""), colour=T.MUTED))
-            for col in range(2, 9):
+            for col in range(2, 12):
                 self.t_joints.setItem(r, col, cell("–", Qt.AlignRight))
-            self.t_joints.setItem(r, 9, cell("–"))        # last column stretches: keep it next to its header
+            self.t_joints.setItem(r, 12, cell("–"))       # last column stretches: keep it next to its header
 
     def _on_ack(self, msg):
         label = self.pending.pop(msg.get("id"), msg.get("command", "command"))
@@ -571,10 +597,17 @@ class Console(QMainWindow):
 
     def _update_callouts(self):
         out = []
+        limit = self.feed.limit_c()
         for c in self.feed.callouts():
-            sub = c["servo"] + (f"   {c['torque_nm']:+.3f} N m" if c["torque_nm"] is not None else "")
-            out.append({"title": pretty(c["joint"]), "sub": sub, "value": fmt(c["copper_w"], 2),
-                        "unit": "W copper, 1 s", "anchor": c["anchor"]})
+            sub = c["servo"] + (f"   {c['copper_w']:.2f} W, 1 s" if c["copper_w"] is not None else "")
+            temp, steady = c["temp_c"], c["steady_5s_c"]
+            tone = None
+            if limit is not None and temp is not None and temp > limit:
+                tone = "bad"
+            elif limit is not None and steady is not None and steady > limit:
+                tone = "warn"                           # the heat of the last 5 s would take it past the limit
+            out.append({"title": pretty(c["joint"]), "sub": sub, "value": fmt(temp, 1),
+                        "unit": "°C model", "anchor": c["anchor"], "tone": tone})
         self.view.callouts = out
 
     # ------------------------------------------------------------------ refresh (about 4 Hz)
@@ -661,13 +694,18 @@ class Console(QMainWindow):
         self.k_feet.set(fmt(pct, 1), None, (pct or 0) / 20, OFF_FEET_LIMIT / 20,
                         "bad" if pct is not None and pct > OFF_FEET_LIMIT else None)
         self.k_ratio.set(fmt(k["knee_ratio"], 2))
+        hot_joint, hot = f.hottest()
+        limit = f.limit_c()
+        self.k_temp.set(fmt(hot, 1), "model" if hot_joint is None else f"model, {pretty(hot_joint).lower()}",
+                        (hot or 0) / 100, None if limit is None else limit / 100,
+                        "bad" if hot is not None and limit is not None and hot > limit else None)
         self.events.set_items(f.events)
         # status bar
         meta = (f.init or {}).get("meta", {})
         pol = meta.get("policy") or {}
         pol_text = pol.get("file", pol) if isinstance(pol, dict) else pol
         self.status_text.setText(
-            "Simulation, not the real robot. Heat is motor copper loss; temperature is not modelled yet."
+            "Simulation, not the real robot. Temperature: one thermal node per servo, C and R_th assumed."
             f"   |   MuJoCo {meta.get('mujoco', '–')}, BAM {meta.get('bam_model', '–')}, policy {pol_text or '–'},"
             f" microduck_rl {str(meta.get('microduck_rl_commit', '–'))[:7]}   |   server {self.server_note}")
         page = self.pages.currentIndex()
@@ -681,20 +719,31 @@ class Console(QMainWindow):
         t = self.t_joints
         if t.rowCount() != len(rows):
             return
+        ready, limit = self.feed.ready(), self.feed.limit_c()
         for r, row in enumerate(rows):
+            temp, steady = row["temp_c"], row["steady_5s_c"]
             vals = (fmt(row["angle_rad"], 3), fmt(row["target_rad"], 3), fmt(row["torque_nm"], 3),
                     fmt(row["copper_1s_w"], 3), fmt(row["copper_5s_w"], 3), fmt(row["friction_5s_w"], 3),
-                    fmt(row["torque_rms_5s_nm"], 3), f"x{row['friction_scale']:g}")
+                    fmt(row["torque_rms_5s_nm"], 3), fmt(temp, 1), fmt(steady, 1),
+                    duration_text(row["time_to_limit_s"], ready), f"x{row['friction_scale']:g}")
+            tones = {
+                9: T.BAD if temp is not None and limit is not None and temp > limit else T.INK,
+                10: T.WARN if steady is not None and limit is not None and steady > limit else T.INK,
+                11: T.WARN if row["time_to_limit_s"] is not None else T.INK,
+                12: T.WARN if row["friction_scale"] != 1.0 else T.INK,
+            }
             for c, v in enumerate(vals, start=2):
                 it = t.item(r, c)
                 if it is not None and it.text() != v:
                     it.setText(v)
-                    if c == 9:
-                        it.setForeground(QColor(T.WARN if row["friction_scale"] != 1.0 else T.INK))
+                    if c in tones:
+                        it.setForeground(QColor(tones[c]))
         j = self.selected
         heat = self.feed.series("cu1_" + j)
         self.c_heat_card.title.setText(f"Copper heat, 1 s mean: {pretty(j)}")
         self.c_heat.set([(pretty(j), T.ACCENT, heat)])
+        self.c_temp_card.title.setText(f"Model temperature: {pretty(j)}")
+        self.c_temp.set([(pretty(j), T.ACCENT, self.feed.series("T_" + j))])
         self.c_angle_card.title.setText(f"Angle and target: {pretty(j)}")
         self.c_angle.set([("angle", T.ACCENT, self.feed.series("q_" + j)),
                           ("target, before the servo delay", T.INFO, self.feed.series("qt_" + j))])

@@ -297,7 +297,8 @@ def main() -> int:
     }
     gate["passed"] = all(v for k, v in gate.items() if k.endswith("_ok"))
     summary = {
-        "gate": gate,
+        "gate": "GATE 2",
+        "verdict": gate,
         "parameters": {k: getattr(NOMINAL, k) for k in thermal.SOURCES},
         "sources": thermal.SOURCES,
         "time_constant_s": NOMINAL.time_constant_s,

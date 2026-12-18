@@ -9,9 +9,9 @@ compared with a real robot.
 
 Deviation from PLAN.md: the plan puts the user interface after the detectors (M3) and the replay page
 in M4. A live web page and a desktop console were built now, on top of the M1 simulation, so the
-runs can be watched and driven while M2 and M3 are written. They show what M1 computes: copper heat,
-torque, gait, tilt and where the floor force goes. Winding temperature, the health score and the
-detector alarms do not exist yet, so neither screen shows them; they come with M2 and M3.
+runs can be watched and driven while M3 is written. They show what M1 and M2 compute: copper heat,
+torque, gait, tilt, where the floor force goes, and the model temperature of each servo. The health
+score and the detector alarms do not exist yet, so neither screen shows them; they come with M3.
 
 ## What exists
 
@@ -196,19 +196,29 @@ The web page, at `http://127.0.0.1:8770/`, is the bench:
 - Test sequences: stand, walk 0.3 m/s, turn 1.0 rad/s each way, and the GATE 1 cycle.
 - Scenario: rows that add friction on one joint (a factor on every BAM friction term) or a mass on
   the trunk, each with a start time and a duration.
-- Run settings: what drives the joints (policy or gantry), the BAM command delay and its seed, and
-  the supply. Every row shows its source.
-- A schematic of the collision boxes, plots of speed, turn rate, knee heat and knee torque, CSV
-  export of the run, and setup export and import.
-- Report tab: the GATE 0 and GATE 1 summaries from `results/`, as the scripts wrote them.
+- Run settings: what drives the joints (policy or gantry), the BAM command delay and its seed, the
+  supply, and the thermal model (heat capacity, thermal resistance, air temperature, Temperature
+  Limit). Every row shows its source; the two thermal estimates are marked `*` and their sliders
+  span the +/-30 % of GATE 2.
+- A schematic of the collision boxes, plots of speed, turn rate, knee heat, knee torque and knee
+  model temperature, CSV export of the run, and setup export and import. The status bar shows the
+  hottest servo and its time to the limit at the heat of the last 5 s.
+- Report tab: the GATE 0, GATE 1 and GATE 2 summaries from `results/`, as the scripts wrote them.
+
+Every servo starts at the air temperature at each reset, and its thermal node is stepped exactly
+with the copper and friction heat of each 5 ms step. A servo that passes the Temperature Limit raises
+one alarm per crossing. The real XL330-M288-T at its default Shutdown(63) = 53 then turns its torque
+off (ROBOTIS e-Manual); the simulation keeps the torque on, and the alarm says so.
 
 The console is the operator's screen. It draws the duck from upstream's meshes, read at run time
 from the local `microduck_rl` clone, and puts the six weight-bearing leg joints around it with their
-copper heat over the last 1 s and their torque. Below it: leg copper heat, speed, turn rate, tilt
-against the 60 degree fall threshold, the share of floor force not going through the feet against
-GATE 1's 5 % limit, and the knee left/right ratio. A rate or mean shows "–" until it has 5 s of data.
-The Joints page lists all 15 servos with charts of the selected one; the Events page lists alarms,
-faults and commands, with a CSV export. Every command shows whether the server accepted it.
+model temperature and their copper heat over the last 1 s. Below it: the hottest servo against the
+Temperature Limit, leg copper heat, speed, turn rate, tilt against the 60 degree fall threshold, the
+share of floor force not going through the feet against GATE 1's 5 % limit, and the knee left/right
+ratio. A rate or mean shows "–" until it has 5 s of data. The Joints page lists all 15 servos, with
+temperature, steady state and time to the limit at the heat of the last 5 s, and charts of the
+selected one; the Events page lists alarms, faults and commands, with a CSV export. Every command
+shows whether the server accepted it.
 
 `--operator-view` hides what only the simulation has (speed and the fault rows) and sets the
 simulation to real time. The launcher opens the console that way. Faults can still be set from the
