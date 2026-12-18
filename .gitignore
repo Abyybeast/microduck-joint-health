@@ -1,0 +1,26 @@
+# environments and caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# heavy or regenerable outputs (see PLAN.md section 11)
+runs/
+cache/
+renders/
+.tmp/
+
+# upstream clones and downloaded policies never live in this repo
+upstream/
+*.onnx
+*.stl
+
+# secrets and editor files
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

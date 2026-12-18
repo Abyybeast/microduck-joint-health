@@ -1,0 +1,16 @@
+microduck-joint-health
+Copyright 2026 Afif Cahya Kautsar
+
+This project is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It is an independent project. It is not affiliated with or endorsed by
+Pollen Robotics, Hugging Face, Rhoban or ROBOTIS.
+
+At run time it loads, without copying them into this repository:
+
+- pollen-robotics/microduck_rl (Apache-2.0), pinned to commit 5cb94ac:
+  MJCF robot descriptions and scripts/infer_policy.py (BAM actuator path).
+  The STL meshes of that repository are CC BY-NC-SA 4.0 and are never
+  redistributed here.
+- Rhoban/bam, "better-actuator-models" (Apache-2.0), pinned to commit 7aa9bb8
+  on branch xl330m288t-mg-rl: identified XL330 servo models.

@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "microduck-joint-health"
+version = "0.1.0"
+description = "Condition monitoring for the 15 servos of the Microduck robot, in simulation first."
+readme = "README.md"
+license = "Apache-2.0"
+# <3.13 because BAM (better-actuator-models) pins requires-python <3.13.
+requires-python = ">=3.12,<3.13"
+dependencies = ["numpy>=2.0"]
+
+[project.optional-dependencies]
+# The light simulation environment of PLAN.md section 7. BAM is installed
+# separately with --no-deps at a pinned commit (see README), because its own
+# dependency list pulls in hardware messaging packages this project never uses.
+sim = [
+    "mujoco==4.2.0",
+    "scipy",
+    "matplotlib",
+    "colorama",
+    "onnxruntime",
+]
+dev = ["pytest>=8"]
+
+[project.scripts]
+joint-health = "joint_health.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/joint_health"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "sim: needs MuJoCo, BAM and the pinned microduck_rl clone (skipped when they are missing)",
+]
