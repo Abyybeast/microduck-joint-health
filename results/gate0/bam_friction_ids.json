@@ -1,0 +1,73 @@
+{
+  "ids": {
+    "bam_compares_with_joint_ids": [
+      1,
+      3,
+      5,
+      7,
+      9,
+      11,
+      13,
+      15,
+      17,
+      19,
+      21,
+      23,
+      25,
+      27,
+      29
+    ],
+    "actuated_dof_ids": [
+      6,
+      8,
+      10,
+      12,
+      14,
+      16,
+      18,
+      20,
+      22,
+      24,
+      26,
+      28,
+      30,
+      32,
+      34
+    ],
+    "efc_id_of_friction_rows": [
+      6,
+      8,
+      10,
+      12,
+      14,
+      16,
+      18,
+      20,
+      22,
+      24,
+      26,
+      28,
+      30,
+      32,
+      34
+    ],
+    "efc_ids_equal_dof_ids": true,
+    "friction_rows_matched_by_bam": 0
+  },
+  "healthy_squat_knee_copper_w": {
+    "left_knee": {
+      "as_shipped": 0.7824505550845151,
+      "matched_by_dof_id": 0.6115823889039537,
+      "difference": -0.21837567252042578
+    },
+    "right_knee": {
+      "as_shipped": 0.7622759454071723,
+      "matched_by_dof_id": 0.5913267870831702,
+      "difference": -0.2242615149461249
+    }
+  },
+  "window_s": [
+    2.0,
+    22.0
+  ]
+}

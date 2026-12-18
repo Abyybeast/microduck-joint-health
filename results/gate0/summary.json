@@ -1,0 +1,711 @@
+{
+  "gate": "GATE 0",
+  "criterion": "healthy squat knee heat within 15% of PLAN.md section 3",
+  "pass": true,
+  "heat_definition": "copper loss only: (motor torque / kt)^2 * R, mean over the window",
+  "window_s": [
+    2.0,
+    22.0
+  ],
+  "tolerance": 0.15,
+  "versions": {
+    "mujoco": "4.2.0",
+    "numpy": "2.5.5",
+    "bam": "1.0.1",
+    "microduck_rl_commit": "5cb94acc14fdaeca0e0e2b20e076b18761db0aaf",
+    "scene": "src/mjlab_microduck/robot/microduck/scene_backlash.xml",
+    "bam_model": "m6",
+    "kp_fw": 200.0,
+    "vin_min": 6.0,
+    "command_delay": "none",
+    "gantry": {
+      "kp": 60.0,
+      "kd": 6.0,
+      "tilt_kp": 2.0,
+      "tilt_kd": 0.05
+    }
+  },
+  "cases": [
+    {
+      "case": "Standing",
+      "reference_left_w": 0.029,
+      "left_copper_w": 0.028429187694714836,
+      "left_difference": -0.01968318294086778,
+      "reference_right_w": 0.026,
+      "right_copper_w": 0.02603474466812821,
+      "right_difference": 0.001336333389546624,
+      "reference_ratio": 1.09,
+      "ratio": 1.0919710585645923,
+      "left_friction_w": 1.467700991182199e-05,
+      "right_friction_w": 1.778413303216958e-05,
+      "within_tolerance": true,
+      "ground_force_over_weight": 1.000002306447002,
+      "gantry_force_max_n": 0.02687242744584155,
+      "gantry_torque_max_nm": 0.025427073033226597,
+      "tilt_max_deg": 0.7236861046429035,
+      "trunk_height_min_m": 0.11414257934391012,
+      "left_knee_travel_rad": 0.012789254892297222,
+      "right_knee_travel_rad": 0.014630090011928193,
+      "heat_by_joint": {
+        "left_hip_yaw": {
+          "copper_w": 5.088332827750253e-07,
+          "friction_w": 6.112964949706649e-09,
+          "total_w": 5.14946247724732e-07
+        },
+        "left_hip_roll": {
+          "copper_w": 0.0027186817299433394,
+          "friction_w": 1.2221872933146178e-05,
+          "total_w": 0.0027309036028764855
+        },
+        "left_hip_pitch": {
+          "copper_w": 0.0006663599150879497,
+          "friction_w": 2.3932742471354726e-06,
+          "total_w": 0.0006687531893350852
+        },
+        "left_knee": {
+          "copper_w": 0.028429187694714836,
+          "friction_w": 1.467700991182199e-05,
+          "total_w": 0.02844386470462666
+        },
+        "left_ankle": {
+          "copper_w": 0.001058023532936506,
+          "friction_w": 1.9681246914563747e-06,
+          "total_w": 0.0010599916576279624
+        },
+        "neck_pitch": {
+          "copper_w": 0.002730469297017332,
+          "friction_w": 2.215290512390832e-06,
+          "total_w": 0.0027326845875297228
+        },
+        "head_pitch": {
+          "copper_w": 0.006549285062364437,
+          "friction_w": 3.449195155507892e-06,
+          "total_w": 0.006552734257519945
+        },
+        "head_yaw": {
+          "copper_w": 7.334033827624822e-10,
+          "friction_w": 2.330260795178487e-08,
+          "total_w": 2.4036011334547353e-08
+        },
+        "head_roll": {
+          "copper_w": 4.1151590593888037e-07,
+          "friction_w": 2.3185332683221125e-08,
+          "total_w": 4.347012386221015e-07
+        },
+        "mouth": {
+          "copper_w": 3.4781753134218264e-05,
+          "friction_w": 4.649647093992109e-07,
+          "total_w": 3.5246717843617476e-05
+        },
+        "right_hip_yaw": {
+          "copper_w": 5.799619767727713e-07,
+          "friction_w": 8.044131567660116e-09,
+          "total_w": 5.880061083404315e-07
+        },
+        "right_hip_roll": {
+          "copper_w": 0.002823671629270373,
+          "friction_w": 8.703465605611162e-06,
+          "total_w": 0.002832375094875984
+        },
+        "right_hip_pitch": {
+          "copper_w": 0.0005833715210119187,
+          "friction_w": 2.107601100136817e-06,
+          "total_w": 0.0005854791221120555
+        },
+        "right_knee": {
+          "copper_w": 0.02603474466812821,
+          "friction_w": 1.778413303216958e-05,
+          "total_w": 0.02605252880116038
+        },
+        "right_ankle": {
+          "copper_w": 0.0010136274584635534,
+          "friction_w": 3.6109623033703215e-06,
+          "total_w": 0.0010172384207669236
+        }
+      }
+    },
+    {
+      "case": "Squat, healthy",
+      "reference_left_w": 0.782,
+      "left_copper_w": 0.7824505550845151,
+      "left_difference": 0.0005761573970781083,
+      "reference_right_w": 0.762,
+      "right_copper_w": 0.7622759454071723,
+      "right_difference": 0.00036213308027853024,
+      "reference_ratio": 1.03,
+      "ratio": 1.02646628140229,
+      "left_friction_w": 0.004751303517550693,
+      "right_friction_w": 0.0045834863026229435,
+      "within_tolerance": true,
+      "ground_force_over_weight": 0.999873935714621,
+      "gantry_force_max_n": 2.0065898996106637,
+      "gantry_torque_max_nm": 0.5054875016244368,
+      "tilt_max_deg": 14.600261461401198,
+      "trunk_height_min_m": 0.07250123072887693,
+      "left_knee_travel_rad": 0.35848026439376957,
+      "right_knee_travel_rad": 0.377588223212512,
+      "heat_by_joint": {
+        "left_hip_yaw": {
+          "copper_w": 0.0017124152641747102,
+          "friction_w": 6.1304262358466376e-06,
+          "total_w": 0.0017185456904105568
+        },
+        "left_hip_roll": {
+          "copper_w": 0.023063233367277558,
+          "friction_w": 4.586241426421491e-05,
+          "total_w": 0.023109095781541772
+        },
+        "left_hip_pitch": {
+          "copper_w": 0.2371806588197999,
+          "friction_w": 0.0007700905960673931,
+          "total_w": 0.2379507494158673
+        },
+        "left_knee": {
+          "copper_w": 0.7824505550845151,
+          "friction_w": 0.004751303517550693,
+          "total_w": 0.7872018586020658
+        },
+        "left_ankle": {
+          "copper_w": 0.03787768844514925,
+          "friction_w": 0.005002014508717354,
+          "total_w": 0.0428797029538666
+        },
+        "neck_pitch": {
+          "copper_w": 0.017461051267412417,
+          "friction_w": 0.0001886703465391306,
+          "total_w": 0.017649721613951546
+        },
+        "head_pitch": {
+          "copper_w": 0.014162003100795897,
+          "friction_w": 4.2229661753224373e-05,
+          "total_w": 0.014204232762549122
+        },
+        "head_yaw": {
+          "copper_w": 6.607692725923082e-08,
+          "friction_w": 9.145318544554358e-08,
+          "total_w": 1.575301127047744e-07
+        },
+        "head_roll": {
+          "copper_w": 5.202292642307243e-07,
+          "friction_w": 1.7472048480953352e-08,
+          "total_w": 5.377013127116777e-07
+        },
+        "mouth": {
+          "copper_w": 3.425671829201167e-05,
+          "friction_w": 5.029779300725181e-07,
+          "total_w": 3.4759696222084186e-05
+        },
+        "right_hip_yaw": {
+          "copper_w": 0.002317088824753474,
+          "friction_w": 8.828159353900324e-06,
+          "total_w": 0.0023259169841073745
+        },
+        "right_hip_roll": {
+          "copper_w": 0.03816980073360848,
+          "friction_w": 4.598643378244388e-05,
+          "total_w": 0.03821578716739093
+        },
+        "right_hip_pitch": {
+          "copper_w": 0.23138907785497254,
+          "friction_w": 0.0008691810058810022,
+          "total_w": 0.23225825886085355
+        },
+        "right_knee": {
+          "copper_w": 0.7622759454071723,
+          "friction_w": 0.0045834863026229435,
+          "total_w": 0.7668594317097952
+        },
+        "right_ankle": {
+          "copper_w": 0.04889872376025945,
+          "friction_w": 0.004844738715206424,
+          "total_w": 0.053743462475465874
+        }
+      }
+    },
+    {
+      "case": "Squat, left knee friction x2",
+      "reference_left_w": 0.693,
+      "left_copper_w": 0.6907453402960788,
+      "left_difference": -0.0032534772062354053,
+      "reference_right_w": 0.771,
+      "right_copper_w": 0.7686921480810216,
+      "right_difference": -0.0029933228521120893,
+      "reference_ratio": 0.9,
+      "ratio": 0.89859814754251,
+      "left_friction_w": 0.0007749941396803265,
+      "right_friction_w": 0.0026889023078561667,
+      "within_tolerance": true,
+      "ground_force_over_weight": 0.9999849281135679,
+      "gantry_force_max_n": 1.9380012597655474,
+      "gantry_torque_max_nm": 0.5154001909890974,
+      "tilt_max_deg": 14.921077925416306,
+      "trunk_height_min_m": 0.07374701962111543,
+      "left_knee_travel_rad": 0.12200406782205636,
+      "right_knee_travel_rad": 0.31147188167278933,
+      "heat_by_joint": {
+        "left_hip_yaw": {
+          "copper_w": 0.001534891156840962,
+          "friction_w": 3.940751313126018e-06,
+          "total_w": 0.001538831908154088
+        },
+        "left_hip_roll": {
+          "copper_w": 0.021551467407128037,
+          "friction_w": 3.673038788893427e-05,
+          "total_w": 0.021588197795016972
+        },
+        "left_hip_pitch": {
+          "copper_w": 0.2771906171742357,
+          "friction_w": 0.0012032832022944558,
+          "total_w": 0.27839390037653017
+        },
+        "left_knee": {
+          "copper_w": 0.6907453402960788,
+          "friction_w": 0.0007749941396803265,
+          "total_w": 0.6915203344357591
+        },
+        "left_ankle": {
+          "copper_w": 0.036031639224020674,
+          "friction_w": 0.005131649195293011,
+          "total_w": 0.04116328841931369
+        },
+        "neck_pitch": {
+          "copper_w": 0.018976951830084816,
+          "friction_w": 0.00014389405744385066,
+          "total_w": 0.019120845887528666
+        },
+        "head_pitch": {
+          "copper_w": 0.013194593990087829,
+          "friction_w": 4.0021265452386115e-05,
+          "total_w": 0.013234615255540216
+        },
+        "head_yaw": {
+          "copper_w": 5.904977721604691e-08,
+          "friction_w": 3.853005950006984e-08,
+          "total_w": 9.757983671611674e-08
+        },
+        "head_roll": {
+          "copper_w": 5.235378234557417e-07,
+          "friction_w": 1.832546620602041e-08,
+          "total_w": 5.41863289661762e-07
+        },
+        "mouth": {
+          "copper_w": 3.4871668638328074e-05,
+          "friction_w": 5.075204632973275e-07,
+          "total_w": 3.53791891016254e-05
+        },
+        "right_hip_yaw": {
+          "copper_w": 0.0021935942838628283,
+          "friction_w": 7.329550021456729e-06,
+          "total_w": 0.002200923833884285
+        },
+        "right_hip_roll": {
+          "copper_w": 0.0382934681620642,
+          "friction_w": 4.446605975258001e-05,
+          "total_w": 0.03833793422181678
+        },
+        "right_hip_pitch": {
+          "copper_w": 0.2267584211525508,
+          "friction_w": 0.000791280701401921,
+          "total_w": 0.2275497018539527
+        },
+        "right_knee": {
+          "copper_w": 0.7686921480810216,
+          "friction_w": 0.0026889023078561667,
+          "total_w": 0.7713810503888777
+        },
+        "right_ankle": {
+          "copper_w": 0.04730154277317865,
+          "friction_w": 0.004960600210439106,
+          "total_w": 0.052262142983617754
+        }
+      }
+    },
+    {
+      "case": "Squat, left knee friction x3",
+      "reference_left_w": 0.599,
+      "left_copper_w": 0.5944804462724141,
+      "left_difference": -0.00754516482067752,
+      "reference_right_w": 0.724,
+      "right_copper_w": 0.7222021937886818,
+      "right_difference": -0.0024831577504395,
+      "reference_ratio": 0.83,
+      "ratio": 0.8231495990807813,
+      "left_friction_w": 0.0007211188901885519,
+      "right_friction_w": 0.0033124028971968193,
+      "within_tolerance": true,
+      "ground_force_over_weight": 0.9999947043883243,
+      "gantry_force_max_n": 1.8520590072916423,
+      "gantry_torque_max_nm": 0.5098140364478176,
+      "tilt_max_deg": 14.762351331898024,
+      "trunk_height_min_m": 0.07591946033618517,
+      "left_knee_travel_rad": 0.09872627695193331,
+      "right_knee_travel_rad": 0.30161485624137785,
+      "heat_by_joint": {
+        "left_hip_yaw": {
+          "copper_w": 0.0011095526710153752,
+          "friction_w": 2.2025556806273897e-06,
+          "total_w": 0.0011117552266960025
+        },
+        "left_hip_roll": {
+          "copper_w": 0.02082392148619563,
+          "friction_w": 3.5003541188721756e-05,
+          "total_w": 0.020858925027384352
+        },
+        "left_hip_pitch": {
+          "copper_w": 0.27758212066852084,
+          "friction_w": 0.00133754907984065,
+          "total_w": 0.27891966974836147
+        },
+        "left_knee": {
+          "copper_w": 0.5944804462724141,
+          "friction_w": 0.0007211188901885519,
+          "total_w": 0.5952015651626027
+        },
+        "left_ankle": {
+          "copper_w": 0.034968701100731456,
+          "friction_w": 0.005136026729137262,
+          "total_w": 0.040104727829868715
+        },
+        "neck_pitch": {
+          "copper_w": 0.017424150324982995,
+          "friction_w": 0.0001437791270460087,
+          "total_w": 0.017567929452029004
+        },
+        "head_pitch": {
+          "copper_w": 0.013781218550479512,
+          "friction_w": 3.998349522763943e-05,
+          "total_w": 0.013821202045707151
+        },
+        "head_yaw": {
+          "copper_w": 7.565949414439958e-08,
+          "friction_w": 3.634371879493605e-08,
+          "total_w": 1.1200321293933562e-07
+        },
+        "head_roll": {
+          "copper_w": 4.7124234148907725e-07,
+          "friction_w": 1.7351529018327782e-08,
+          "total_w": 4.88593870507405e-07
+        },
+        "mouth": {
+          "copper_w": 3.491459095758768e-05,
+          "friction_w": 5.044245074548732e-07,
+          "total_w": 3.541901546504255e-05
+        },
+        "right_hip_yaw": {
+          "copper_w": 0.001524110581546093,
+          "friction_w": 4.457812670724869e-06,
+          "total_w": 0.0015285683942168177
+        },
+        "right_hip_roll": {
+          "copper_w": 0.037255980958212725,
+          "friction_w": 4.714841996770954e-05,
+          "total_w": 0.037303129378180436
+        },
+        "right_hip_pitch": {
+          "copper_w": 0.20803814358044334,
+          "friction_w": 0.0007271763711367494,
+          "total_w": 0.2087653199515801
+        },
+        "right_knee": {
+          "copper_w": 0.7222021937886818,
+          "friction_w": 0.0033124028971968193,
+          "total_w": 0.7255145966858786
+        },
+        "right_ankle": {
+          "copper_w": 0.04376587231377147,
+          "friction_w": 0.0049990590966994064,
+          "total_w": 0.04876493141047088
+        }
+      }
+    },
+    {
+      "case": "Squat, left knee friction x5",
+      "reference_left_w": 0.181,
+      "left_copper_w": 0.18673284692821765,
+      "left_difference": 0.031673187448716326,
+      "reference_right_w": 0.341,
+      "right_copper_w": 0.3354454935336094,
+      "right_difference": -0.016288875268007645,
+      "reference_ratio": 0.53,
+      "ratio": 0.5566712044963223,
+      "left_friction_w": 0.0005793475709866798,
+      "right_friction_w": 0.010734133908683594,
+      "within_tolerance": true,
+      "ground_force_over_weight": 0.9999848584947103,
+      "gantry_force_max_n": 0.6711748972715318,
+      "gantry_torque_max_nm": 0.16811982845638407,
+      "tilt_max_deg": 4.766237913049713,
+      "trunk_height_min_m": 0.10493607099879472,
+      "left_knee_travel_rad": 0.0708363519918072,
+      "right_knee_travel_rad": 0.2774535962733643,
+      "heat_by_joint": {
+        "left_hip_yaw": {
+          "copper_w": 0.00011238705439405658,
+          "friction_w": 1.1825202967452904e-06,
+          "total_w": 0.00011356957469080187
+        },
+        "left_hip_roll": {
+          "copper_w": 0.10630532873937676,
+          "friction_w": 0.0002381413847693127,
+          "total_w": 0.10654347012414607
+        },
+        "left_hip_pitch": {
+          "copper_w": 0.20866241784641468,
+          "friction_w": 0.00029735531498407145,
+          "total_w": 0.20895977316139874
+        },
+        "left_knee": {
+          "copper_w": 0.18673284692821765,
+          "friction_w": 0.0005793475709866798,
+          "total_w": 0.18731219449920433
+        },
+        "left_ankle": {
+          "copper_w": 0.04706444686407664,
+          "friction_w": 0.0040794550151939625,
+          "total_w": 0.0511439018792706
+        },
+        "neck_pitch": {
+          "copper_w": 0.0033836295026923964,
+          "friction_w": 7.833053927437383e-06,
+          "total_w": 0.0033914625566198336
+        },
+        "head_pitch": {
+          "copper_w": 0.011466585976306887,
+          "friction_w": 2.292245209552808e-06,
+          "total_w": 0.01146887822151644
+        },
+        "head_yaw": {
+          "copper_w": 1.743204697254199e-05,
+          "friction_w": 1.0492411164702607e-06,
+          "total_w": 1.8481288089012252e-05
+        },
+        "head_roll": {
+          "copper_w": 2.5917008685541668e-08,
+          "friction_w": 2.2135234676813455e-08,
+          "total_w": 4.8052243362355123e-08
+        },
+        "mouth": {
+          "copper_w": 3.4466713089124877e-05,
+          "friction_w": 4.5307732235172774e-07,
+          "total_w": 3.49197904114766e-05
+        },
+        "right_hip_yaw": {
+          "copper_w": 0.00033959711705868075,
+          "friction_w": 6.947712067008134e-07,
+          "total_w": 0.00034029188826538155
+        },
+        "right_hip_roll": {
+          "copper_w": 0.02382541885618011,
+          "friction_w": 0.0005755689388133413,
+          "total_w": 0.024400987794993452
+        },
+        "right_hip_pitch": {
+          "copper_w": 0.08041285872432342,
+          "friction_w": 0.00025320385554385567,
+          "total_w": 0.08066606257986728
+        },
+        "right_knee": {
+          "copper_w": 0.3354454935336094,
+          "friction_w": 0.010734133908683594,
+          "total_w": 0.346179627442293
+        },
+        "right_ankle": {
+          "copper_w": 0.019385478649369407,
+          "friction_w": 0.004399261490357479,
+          "total_w": 0.023784740139726885
+        }
+      }
+    },
+    {
+      "case": "Squat, +200 g on trunk",
+      "reference_left_w": 1.378,
+      "left_copper_w": 1.380038507448219,
+      "left_difference": 0.0014793232570531254,
+      "reference_right_w": 1.332,
+      "right_copper_w": 1.3141329359891931,
+      "right_difference": -0.01341371171982504,
+      "reference_ratio": 1.03,
+      "ratio": 1.0501513733155288,
+      "left_friction_w": 0.0008008932490028418,
+      "right_friction_w": 0.0007240522384736076,
+      "within_tolerance": true,
+      "ground_force_over_weight": 0.9999984359507499,
+      "gantry_force_max_n": 3.4578503253310995,
+      "gantry_torque_max_nm": 0.6081972424611921,
+      "tilt_max_deg": 17.693652060951248,
+      "trunk_height_min_m": 0.06549217110590493,
+      "left_knee_travel_rad": 0.17884577378543765,
+      "right_knee_travel_rad": 0.16621990931642416,
+      "heat_by_joint": {
+        "left_hip_yaw": {
+          "copper_w": 0.0020086622996280073,
+          "friction_w": 1.627996649338842e-05,
+          "total_w": 0.002024942266121396
+        },
+        "left_hip_roll": {
+          "copper_w": 0.056841354037845876,
+          "friction_w": 6.96680607798604e-05,
+          "total_w": 0.05691102209862574
+        },
+        "left_hip_pitch": {
+          "copper_w": 0.48877893424384444,
+          "friction_w": 0.000643259332659281,
+          "total_w": 0.48942219357650374
+        },
+        "left_knee": {
+          "copper_w": 1.380038507448219,
+          "friction_w": 0.0008008932490028418,
+          "total_w": 1.380839400697222
+        },
+        "left_ankle": {
+          "copper_w": 0.06976874862897339,
+          "friction_w": 0.0038939279960933043,
+          "total_w": 0.0736626766250667
+        },
+        "neck_pitch": {
+          "copper_w": 0.11230785640003109,
+          "friction_w": 0.00022364542775520153,
+          "total_w": 0.11253150182778629
+        },
+        "head_pitch": {
+          "copper_w": 0.004909943426897896,
+          "friction_w": 4.9157895034181546e-05,
+          "total_w": 0.004959101321932078
+        },
+        "head_yaw": {
+          "copper_w": 1.0364589528514576e-07,
+          "friction_w": 2.8472427069478326e-08,
+          "total_w": 1.3211832235462408e-07
+        },
+        "head_roll": {
+          "copper_w": 3.039429347097159e-07,
+          "friction_w": 9.363020907032393e-09,
+          "total_w": 3.133059556167483e-07
+        },
+        "mouth": {
+          "copper_w": 3.64516356735095e-05,
+          "friction_w": 5.604219396775107e-07,
+          "total_w": 3.7012057613187005e-05
+        },
+        "right_hip_yaw": {
+          "copper_w": 0.0019535147329151226,
+          "friction_w": 1.6341416224240642e-05,
+          "total_w": 0.0019698561491393635
+        },
+        "right_hip_roll": {
+          "copper_w": 0.06377736920703139,
+          "friction_w": 6.733062166658619e-05,
+          "total_w": 0.06384469982869798
+        },
+        "right_hip_pitch": {
+          "copper_w": 0.5231859606961398,
+          "friction_w": 0.0006756446350398564,
+          "total_w": 0.5238616053311796
+        },
+        "right_knee": {
+          "copper_w": 1.3141329359891931,
+          "friction_w": 0.0007240522384736076,
+          "total_w": 1.3148569882276668
+        },
+        "right_ankle": {
+          "copper_w": 0.06445260052633255,
+          "friction_w": 0.003929521949487493,
+          "total_w": 0.06838212247582004
+        }
+      }
+    }
+  ],
+  "healthy_squat_over_time": [
+    {
+      "window_s": [
+        2.0,
+        5.0
+      ],
+      "left_copper_w": 0.34510903604148796,
+      "right_copper_w": 0.3028328482203469,
+      "trunk_height_m": 0.10843242265492951,
+      "left_knee_travel_rad": 0.225731149208668,
+      "left_knee_error_rad": -0.175601808475519,
+      "gantry_torque_mean_nm": 0.07174805947533935,
+      "tilt_max_deg": 4.7376314729749645
+    },
+    {
+      "window_s": [
+        5.0,
+        10.0
+      ],
+      "left_copper_w": 0.5322439729342296,
+      "right_copper_w": 0.5390980304349526,
+      "trunk_height_m": 0.1045984875805028,
+      "left_knee_travel_rad": 0.2063098185155831,
+      "left_knee_error_rad": -0.23530864467323953,
+      "gantry_torque_mean_nm": 0.056124728026776996,
+      "tilt_max_deg": 3.461725741417243
+    },
+    {
+      "window_s": [
+        10.0,
+        15.0
+      ],
+      "left_copper_w": 0.8566976989175489,
+      "right_copper_w": 0.8426244969624738,
+      "trunk_height_m": 0.09393404456391488,
+      "left_knee_travel_rad": 0.06832765361237325,
+      "left_knee_error_rad": -0.31888718391081106,
+      "gantry_torque_mean_nm": 0.17075522143351515,
+      "tilt_max_deg": 8.623642532944432
+    },
+    {
+      "window_s": [
+        15.0,
+        22.0
+      ],
+      "left_copper_w": 1.0963162509775832,
+      "right_copper_w": 1.0619468485269608,
+      "trunk_height_m": 0.07998341586300503,
+      "left_knee_travel_rad": 0.04081727234664745,
+      "left_knee_error_rad": -0.37028361328091647,
+      "gantry_torque_mean_nm": 0.3985140698683189,
+      "tilt_max_deg": 14.607557537020272
+    },
+    {
+      "window_s": [
+        22.0,
+        30.0
+      ],
+      "left_copper_w": 1.192063558987265,
+      "right_copper_w": 1.1700554011044362,
+      "trunk_height_m": 0.07049047031724748,
+      "left_knee_travel_rad": 0.0032949433881946932,
+      "left_knee_error_rad": -0.3896825884447672,
+      "gantry_torque_mean_nm": 0.5318789851213509,
+      "tilt_max_deg": 16.61339683660692
+    },
+    {
+      "window_s": [
+        30.0,
+        60.0
+      ],
+      "left_copper_w": 1.1599729811510946,
+      "right_copper_w": 1.1531686404169872,
+      "trunk_height_m": 0.0667153725277396,
+      "left_knee_travel_rad": 0.011917321816869775,
+      "left_knee_error_rad": -0.38392582617607046,
+      "gantry_torque_mean_nm": 0.5920850496914127,
+      "tilt_max_deg": 18.07176623441919
+    }
+  ],
+  "time_step_halving": {
+    "left_knee": {
+      "step_5ms_w": 0.7824505550845151,
+      "step_2p5ms_w": 0.780891222853661,
+      "difference": -0.0019928827715966144
+    },
+    "right_knee": {
+      "step_5ms_w": 0.7622759454071723,
+      "step_2p5ms_w": 0.7601071750529798,
+      "difference": -0.0028451250065801817
+    }
+  },
+  "wall_time_s": 15.5
+}
