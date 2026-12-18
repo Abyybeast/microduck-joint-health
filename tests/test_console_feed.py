@@ -54,6 +54,29 @@ def test_callouts_carry_the_one_second_heat_and_the_torque_of_each_leg_joint(con
     assert len(knee["anchor"]) == 3
 
 
+def test_callouts_and_the_joint_table_carry_the_model_temperature(controller):
+    feed = Feed()
+    feed.apply(controller.init())
+    for _ in range(3):
+        feed.apply(_flush(controller, 0.5))
+    knee = next(c for c in feed.callouts() if c["joint"] == "left_knee")
+    assert knee["temp_c"] == feed.last_row["T_left_knee"]
+    row = next(r for r in feed.joint_table() if r["joint"] == "left_knee")
+    assert row["temp_c"] == feed.last_row["T_left_knee"]
+    assert row["steady_5s_c"] is None and row["time_to_limit_s"] is None  # no 5 s window yet
+    assert feed.limit_c() == 70.0
+
+
+def test_hottest_servo_is_read_from_the_last_row(controller):
+    feed = Feed()
+    feed.apply(controller.init())
+    assert feed.hottest() == (None, None)
+    feed.apply(_flush(controller, 0.5))
+    joint, temp = feed.hottest()
+    assert temp == max(feed.last_row["T_" + j] for j in feed.joints)
+    assert feed.last_row["T_" + joint] == temp
+
+
 def test_history_keeps_the_last_sixty_seconds_only(controller):
     feed = Feed(history_s=1.0)
     feed.apply(controller.init())

@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from joint_health import policies
+from joint_health import policies, thermal
 from joint_health import sim_runner as sr
 
 pytestmark = pytest.mark.sim
@@ -217,6 +217,87 @@ def test_init_has_a_schematic_of_boxes_and_joint_chains():
     assert all(len(box["rot"]) == 9 and min(box["half"]) > 0 for box in schematic["boxes"])
     chained = {joint for chain in schematic["chains"] for joint in chain}
     assert chained == set(live.joint_names) - {"mouth"}
+
+
+def test_rows_carry_the_model_temperature_of_every_servo_from_ambient():
+    live = LiveSession(SQUAT)
+    twin = sr.Session(live.session.scenario)
+    live.advance_steps(400)  # 2 s
+    steps = [twin.step() for _ in range(400)]
+    heat = np.array([s["copper_w"] + s["friction_w"] for s in steps])
+    expected = thermal.simulate(heat, 0.005, thermal.ThermalParams())[-1]
+    last = live.take_rows()[-1]
+    for i, name in enumerate(live.joint_names):
+        assert last["T_" + name] == pytest.approx(expected[i], abs=2e-3)  # rows carry 5 significant digits
+    assert expected[live.joint_names.index("left_knee")] > 25.01  # about 0.3 W in the first seconds of the squat
+
+
+def test_thermal_settings_take_effect_at_the_reset_and_every_servo_starts_at_ambient():
+    live = LiveSession(HOLD)
+    live.advance_steps(40)
+    live.reset({"ambient_c": 30.0, "capacity_j_per_k": 9.45, "resistance_k_per_w": 31.2})
+    assert live.thermal == thermal.ThermalParams(9.45, 31.2, 30.0, 70.0)
+    live.take_rows()
+    live.advance_steps(4)
+    assert live.take_rows()[-1]["T_left_knee"] == pytest.approx(30.0, abs=0.01)
+    rows = {p["id"]: p for p in live.param_rows()}
+    assert rows["time_constant_s"]["value"] == pytest.approx(9.45 * 31.2)
+
+
+def test_init_message_carries_the_defaults_not_the_current_settings():
+    # the page's Defaults and reset-row buttons read these; the rows' "value" is the current setting
+    live = LiveSession({**HOLD, "limit_c": 26.0, "ambient_c": 30.0})
+    message = live.init_message()
+    assert message["defaults"] == live_params.DEFAULT_SETTINGS
+    assert message["defaults"]["limit_c"] == 70.0 and message["settings"]["limit_c"] == 26.0
+
+
+def test_bad_thermal_settings_are_refused():
+    with pytest.raises(ValueError, match="positive"):
+        LiveSession({**HOLD, "capacity_j_per_k": 0.0})
+    with pytest.raises(ValueError, match="positive"):
+        LiveSession({**HOLD, "resistance_k_per_w": -1.0})
+    with pytest.raises(ValueError, match="0 to 100"):
+        LiveSession({**HOLD, "limit_c": 120.0})
+
+
+def test_a_servo_past_its_temperature_limit_raises_one_alarm():
+    live = LiveSession({**SQUAT, "ambient_c": 69.97})  # the knee gains about 0.04 K in the first 2 s
+    live.advance_steps(int(3.0 / 0.005))
+    knee = [e["text"] for e in live.take_events() if e["level"] == "alarm" and e["text"].startswith("left_knee")]
+    assert len(knee) == 1
+    assert "70 °C" in knee[0] and "Shutdown" in knee[0] and "torque" in knee[0]
+    live.advance_steps(200)
+    assert not [e for e in live.take_events() if e["level"] == "alarm" and e["text"].startswith("left_knee")]
+
+
+def test_stats_give_temperature_steady_state_and_time_to_the_limit():
+    for ambient in (25.0, 68.0):  # the knee's first 5 s take about 0.33 W: 8 K above the air when settled
+        live = LiveSession({**SQUAT, "ambient_c": ambient})
+        live.advance_steps(int(5.2 / 0.005))
+        s = live.stats()
+        params = thermal.ThermalParams(ambient_c=ambient)
+        heat = s["copper_w"]["left_knee"] + s["friction_w"]["left_knee"]
+        temp = live.take_rows()[-1]["T_left_knee"]
+        assert s["temp_c"]["left_knee"] == pytest.approx(temp, abs=2e-3)
+        assert s["steady_c"]["left_knee"] == pytest.approx(float(thermal.steady_state_c(heat, params)))
+        expected = thermal.time_to_limit_s(s["temp_c"]["left_knee"], heat, params)
+        if math.isinf(expected):
+            assert s["time_to_limit_s"]["left_knee"] is None
+        else:
+            assert s["time_to_limit_s"]["left_knee"] == pytest.approx(expected)
+    assert s["time_to_limit_s"]["left_knee"] is not None  # 68 °C air: that heat settles above 70 °C
+
+
+def test_thermal_rows_carry_the_model_defaults_and_their_sources():
+    rows = {p["id"]: p for p in live_params.PARAMS}
+    defaults = thermal.ThermalParams()
+    for key in ("capacity_j_per_k", "resistance_k_per_w", "ambient_c", "limit_c"):
+        assert rows[key]["value"] == getattr(defaults, key)
+        assert rows[key]["source"] == thermal.SOURCES[key]
+        assert rows[key]["reset"]
+    for key in ("capacity_j_per_k", "resistance_k_per_w"):  # the slider spans GATE 2's +/-30 %
+        assert rows[key]["rec"] == pytest.approx([0.7 * getattr(defaults, key), 1.3 * getattr(defaults, key)])
 
 
 def test_every_source_has_a_known_class():

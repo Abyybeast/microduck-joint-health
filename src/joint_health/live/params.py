@@ -10,7 +10,7 @@ are shown with their source but cannot be changed in this build.
 
 from __future__ import annotations
 
-from .. import gait
+from .. import gait, thermal
 from .. import sim_runner as sr
 
 SOURCE_CLASSES = (
@@ -21,6 +21,8 @@ SOURCE_CLASSES = (
 
 INFER = "design: microduck_rl scripts/infer_policy.py"
 PLAN8 = "design: PLAN.md section 8, the M0 probe"
+_THERMAL = thermal.ThermalParams()  # the defaults of PLAN.md section 4
+THERMAL_IDS = ("capacity_j_per_k", "resistance_k_per_w", "ambient_c", "limit_c")
 
 #: live operator inputs; the limits are upstream's walking command limits "matching training ranges"
 COMMANDS = [
@@ -64,6 +66,29 @@ PARAMS = [
      "source": f"{INFER}, --vin-drop-gain default"},
     {"id": "vin_min", "group": "Supply", "label": "Effective voltage floor", "kind": "fixed", "unit": "V",
      "value": 6.0, "digits": 1, "source": f"{INFER}, BAM_VIN_MIN"},
+    # Thermal: one node per servo (PLAN.md section 4). Every servo starts at the ambient temperature.
+    {"id": "capacity_j_per_k", "group": "Thermal", "label": "Heat capacity of one servo, C", "kind": "number",
+     "unit": "J/K", "value": _THERMAL.capacity_j_per_k, "min": 0.1, "max": None,
+     "rec": [0.7 * _THERMAL.capacity_j_per_k, 1.3 * _THERMAL.capacity_j_per_k], "step": 0.05, "digits": 2,
+     "reset": True, "rec_note": "the +/-30 % of the GATE 2 sensitivity study (PLAN.md section 4)",
+     "lim_note": "a heat capacity must be positive", "source": thermal.SOURCES["capacity_j_per_k"]},
+    {"id": "resistance_k_per_w", "group": "Thermal", "label": "Thermal resistance, servo to air, R_th",
+     "kind": "number", "unit": "K/W", "value": _THERMAL.resistance_k_per_w, "min": 0.1, "max": None,
+     "rec": [0.7 * _THERMAL.resistance_k_per_w, 1.3 * _THERMAL.resistance_k_per_w], "step": 0.1, "digits": 1,
+     "reset": True, "rec_note": "the +/-30 % of the GATE 2 sensitivity study (PLAN.md section 4)",
+     "lim_note": "a thermal resistance must be positive", "source": thermal.SOURCES["resistance_k_per_w"]},
+    {"id": "ambient_c", "group": "Thermal", "label": "Air temperature, and every servo at the start", "kind": "number",
+     "unit": "°C", "value": _THERMAL.ambient_c, "min": -273.15, "max": None, "rec": [-5.0, 70.0], "step": 0.5,
+     "digits": 1, "reset": True,
+     "rec_note": "datasheet: ROBOTIS XL330-M288-T, operating temperature -5 to +70 °C",
+     "lim_note": "below absolute zero", "source": thermal.SOURCES["ambient_c"]},
+    {"id": "limit_c", "group": "Thermal", "label": "Temperature Limit(31) of the servo firmware", "kind": "number",
+     "unit": "°C", "value": _THERMAL.limit_c, "min": 0.0, "max": 100.0, "rec": [0.0, 70.0], "step": 1.0,
+     "digits": 0, "reset": True,
+     "rec_note": "the data sheet's operating range ends at +70 °C",
+     "lim_note": "the firmware accepts 0 to 100 °C (Temperature Limit(31))", "source": thermal.SOURCES["limit_c"]},
+    {"id": "time_constant_s", "group": "Thermal", "label": "Thermal time constant, R_th C", "kind": "fixed",
+     "unit": "s", "value": _THERMAL.time_constant_s, "digits": 0, "source": "derived: R_th times C"},
     # Simulation settings that the BAM fit and the policy are tied to
     {"id": "timestep", "group": "Simulation", "label": "Physics step", "kind": "fixed", "unit": "ms",
      "value": 5.0, "digits": 0, "source": "design: PLAN.md section 8, the step of the BAM fit and the policies"},

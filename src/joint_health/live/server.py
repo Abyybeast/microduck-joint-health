@@ -145,6 +145,7 @@ def report(controller: Controller) -> dict:
     return {
         "gate0": _load(REPO / "results" / "gate0" / "summary.json"),
         "gate1": _load(REPO / "results" / "gate1" / "summary.json"),
+        "gate2": _load(REPO / "results" / "gate2" / "summary.json"),
         "meta": meta,
         "params": rows,
         "commands": P.COMMANDS,

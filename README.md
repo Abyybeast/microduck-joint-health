@@ -3,15 +3,15 @@
 Condition monitoring for the 15 servos of the [Microduck](https://github.com/pollen-robotics/microduck)
 robot: find the joint that is in trouble, say why, and estimate the time left before it overheats.
 
-**Status: milestone M1 of [PLAN.md](PLAN.md), plus an early live view. Simulation only.** No
-detector exists yet, the thermal model is not written, and nothing here has been compared with a real
-robot.
+**Status: milestone M2 of [PLAN.md](PLAN.md) (thermal model), plus an early live view. Simulation
+only.** No detector exists yet, the thermal parameters are assumptions, and nothing here has been
+compared with a real robot.
 
 Deviation from PLAN.md: the plan puts the user interface after the detectors (M3) and the replay page
 in M4. A live web page and a desktop console were built now, on top of the M1 simulation, so the
-runs can be watched and driven while M2 and M3 are written. They show what M1 computes: copper heat,
-torque, gait, tilt and where the floor force goes. Winding temperature, the health score and the
-detector alarms do not exist yet, so neither screen shows them; they come with M2 and M3.
+runs can be watched and driven while M3 is written. They show what M1 and M2 compute: copper heat,
+torque, gait, tilt, where the floor force goes, and the model temperature of each servo. The health
+score and the detector alarms do not exist yet, so neither screen shows them; they come with M3.
 
 ## What exists
 
@@ -22,10 +22,14 @@ detector alarms do not exist yet, so neither screen shows them; they come with M
   mode can add upstream's BAM command delay, drawn from a seed.
 - `src/joint_health/policies.py`: downloads a policy of the pinned upstream set and checks its sha256.
 - `src/joint_health/gait.py`: heading, turn rate, speed along the heading, travel and falls.
+- `src/joint_health/thermal.py`: one thermal node per servo (PLAN.md section 4), solved exactly for
+  a heat held over each sample, with its energy balance and the time left before the 70 °C limit.
 - `joint-health run` and `joint-health fetch-policy`: one run, and the policy download, from the
   command line.
 - `scripts/gate0_reproduce.py`: reproduces the standing and squat probe of PLAN.md section 3.
 - `scripts/gate1_walking.py`: records standing, walking, turning and the squat on several seeds.
+- `scripts/gate2_thermal.py`: heats every servo for 60 minutes with the heat of the GATE 1 runs, with
+  the heat capacity and thermal resistance at +/-30 %.
 - `src/joint_health/live/`: one simulation that runs in real time and streams to the two screens
   below over a WebSocket, on `127.0.0.1:8770` by default.
 - `src/joint_health/web/`: the live web page (Interactive and Report tabs).
@@ -95,6 +99,44 @@ What limits these numbers:
   pitches, knees and neck pitch), upstream's default. The v11 manifest describes the set's robot as
   `"servos": "xl330"` and does not say which servo mix the policy was trained with.
 
+## GATE 2 result
+
+`scripts/gate2_thermal.py` writes [results/gate2/report.md](results/gate2/report.md),
+[results/gate2/gate2.png](results/gate2/gate2.png) and every servo in
+[results/gate2/joints.csv](results/gate2/joints.csv). Each servo is one thermal node:
+`C dT/dt = P_heat - (T - T_ambient) / R_th`, with C = 13.5 J/K and R_th = 24 K/W (time constant
+324 s), 25 °C air and the ROBOTIS default limit of 70 °C. `P_heat` is the copper loss plus the
+friction heat of the GATE 1 runs (5 seeds, 5 s to 30 s of each), put end to end and repeated for
+60 minutes from 25 °C. Every case is solved with C and R_th at 0.7, 1.0 and 1.3 times their values;
+ranges below are the lowest and highest of those 9 combinations.
+
+- The model reproduces the reference table of PLAN.md section 4 (4 of 4 rows), the energy balance of
+  every solve closes to 6.7e-11 of the heat in, and halving the time resolution changes nothing that
+  shows (1.1e-06 K).
+- The hottest servo is a knee in every scenario. Walking, the right knee takes 0.909 W of copper heat
+  and 0.160 W of friction heat and settles at 50.7 °C (43.0 to 58.4 °C). Turning left it settles at
+  50.0 °C (42.5 to 57.6), turning right at 47.4 °C (40.7 to 54.1). The left knee in the stalling squat
+  settles at 48.2 °C (41.2 to 55.2), and standing the right knee at 35.8 °C (32.6 to 39.0).
+- No healthy scenario reaches 70 °C, or the 60 °C baseline alarm of PLAN.md section 6, in any of the
+  9 combinations. The highest temperature anywhere is 58.4 °C (walking, right knee, R_th +30 %).
+
+What limits these numbers:
+
+- C and R_th are assumptions: 18 g of servo at an assumed 0.75 J/(g K), and about 42 cm² of case at
+  an assumed 10 W/(m² K). R_th alone moves every steady state by +/-30 % of its rise above ambient;
+  C only changes how fast the servo gets there. A heating and cooling test on one servo would replace
+  both.
+- The margin to the baseline alarm is thin. With R_th +30 % the healthy walking right knee settles
+  1.6 K under 60 °C, so a room at 26.6 °C instead of 25 °C would trip the baseline alarm on a healthy
+  duck. With the assumed R_th that takes a 34.3 °C room.
+- One node per servo: the winding and the case have one temperature, no heat flows between servos,
+  the frame or the battery, the air does not move, and the servo constants do not change with
+  temperature. The squat rows are the stalling squat of GATE 0 and GATE 1.
+- The supply is above the servo's rating. The GATE 1 runs use 7.4 V (PLAN.md section 3), inside the
+  6.5 to 8.2 V that upstream simulates; the ROBOTIS XL330-M288-T sheet gives 3.7 to 6.0 V, 5.0 V
+  recommended. In the reference table only the stall row depends on the supply; how the GATE 1 heat
+  would change at a lower supply is not checked.
+
 ## Setup
 
 The upstream sources stay outside this repository, pinned to fixed commits. Python 3.12 and
@@ -124,6 +166,7 @@ for its keyboard reader.
 uv run --no-sync pytest                              # tests (the simulation tests need steps 1 to 3)
 uv run --no-sync python scripts/gate0_reproduce.py   # GATE 0 report
 uv run --no-sync python scripts/gate1_walking.py     # GATE 1 report, about a minute
+uv run --no-sync python scripts/gate2_thermal.py     # GATE 2 report, from the GATE 1 runs, about 30 s
 uv run --no-sync joint-health run --squat --friction left_knee=3 --out runs/worn.npz
 uv run --no-sync joint-health run --policy --vx 0.3 --duration 20 --seed 1 --out runs/walk.npz
 ```
@@ -153,19 +196,29 @@ The web page, at `http://127.0.0.1:8770/`, is the bench:
 - Test sequences: stand, walk 0.3 m/s, turn 1.0 rad/s each way, and the GATE 1 cycle.
 - Scenario: rows that add friction on one joint (a factor on every BAM friction term) or a mass on
   the trunk, each with a start time and a duration.
-- Run settings: what drives the joints (policy or gantry), the BAM command delay and its seed, and
-  the supply. Every row shows its source.
-- A schematic of the collision boxes, plots of speed, turn rate, knee heat and knee torque, CSV
-  export of the run, and setup export and import.
-- Report tab: the GATE 0 and GATE 1 summaries from `results/`, as the scripts wrote them.
+- Run settings: what drives the joints (policy or gantry), the BAM command delay and its seed, the
+  supply, and the thermal model (heat capacity, thermal resistance, air temperature, Temperature
+  Limit). Every row shows its source; the two thermal estimates are marked `*` and their sliders
+  span the +/-30 % of GATE 2.
+- A schematic of the collision boxes, plots of speed, turn rate, knee heat, knee torque and knee
+  model temperature, CSV export of the run, and setup export and import. The status bar shows the
+  hottest servo and its time to the limit at the heat of the last 5 s.
+- Report tab: the GATE 0, GATE 1 and GATE 2 summaries from `results/`, as the scripts wrote them.
+
+Every servo starts at the air temperature at each reset, and its thermal node is stepped exactly
+with the copper and friction heat of each 5 ms step. A servo that passes the Temperature Limit raises
+one alarm per crossing. The real XL330-M288-T at its default Shutdown(63) = 53 then turns its torque
+off (ROBOTIS e-Manual); the simulation keeps the torque on, and the alarm says so.
 
 The console is the operator's screen. It draws the duck from upstream's meshes, read at run time
 from the local `microduck_rl` clone, and puts the six weight-bearing leg joints around it with their
-copper heat over the last 1 s and their torque. Below it: leg copper heat, speed, turn rate, tilt
-against the 60 degree fall threshold, the share of floor force not going through the feet against
-GATE 1's 5 % limit, and the knee left/right ratio. A rate or mean shows "–" until it has 5 s of data.
-The Joints page lists all 15 servos with charts of the selected one; the Events page lists alarms,
-faults and commands, with a CSV export. Every command shows whether the server accepted it.
+model temperature and their copper heat over the last 1 s. Below it: the hottest servo against the
+Temperature Limit, leg copper heat, speed, turn rate, tilt against the 60 degree fall threshold, the
+share of floor force not going through the feet against GATE 1's 5 % limit, and the knee left/right
+ratio. A rate or mean shows "–" until it has 5 s of data. The Joints page lists all 15 servos, with
+temperature, steady state and time to the limit at the heat of the last 5 s, and charts of the
+selected one; the Events page lists alarms, faults and commands, with a CSV export. Every command
+shows whether the server accepted it.
 
 `--operator-view` hides what only the simulation has (speed and the fault rows) and sets the
 simulation to real time. The launcher opens the console that way. Faults can still be set from the

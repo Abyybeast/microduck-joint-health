@@ -84,6 +84,22 @@ def test_kpis_show_a_dash_until_the_five_second_window_is_full(qapp, controller)
     w.close()
 
 
+def test_joints_page_and_callouts_show_the_model_temperature(qapp, controller):
+    w, link = _window(qapp, controller, operator_view=False)
+    headers = [w.t_joints.horizontalHeaderItem(c).text() for c in range(w.t_joints.columnCount())]
+    assert {"Temp. (°C)", "Steady state 5 s (°C)", "Time to limit"} <= set(headers)
+    controller.clients = 1
+    controller.live.advance_steps(200)
+    link.inbox.put(controller.flush())
+    w.pump()
+    w.refresh(force=True)
+    w._update_callouts()
+    knee = next(c for c in w.view.callouts if c["title"] == "Left knee")
+    assert knee["unit"].startswith("°C") and knee["value"] == f"{w.feed.last_row['T_left_knee']:.1f}"
+    assert w.k_temp.value.text() == f"{w.feed.hottest()[1]:.1f}"
+    w.close()
+
+
 def test_every_command_shows_its_acknowledge(qapp, controller):
     w, link = _window(qapp, controller, operator_view=False)
     ident = w.command({"type": "pause", "value": True}, "Pause")

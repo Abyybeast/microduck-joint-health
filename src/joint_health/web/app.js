@@ -99,7 +99,7 @@
     m.weightN = m.status.total_mass_kg * 9.81;
     const feet = new Set(m.schematic.feet);
     m.schematic.boxes.forEach((b) => (b.foot = feet.has(b.name)));
-    app.init = m; app.status = m.status; app.stats = null; app.paused = m.paused; app.speed = m.speed;
+    app.init = m; app.status = m.status; app.stats = null; app.lastRow = null; app.paused = m.paused; app.speed = m.speed;
     app.settingsDraft = { ...m.settings };
     app.faultsDraft = m.faults.map((f) => ({ ...f }));
     app.appliedFaults = null;
@@ -116,6 +116,7 @@
     if (m.status.fallen) app.run.fell = true;
     if (m.status.sequence) app.run.sequence = m.status.sequence.label;
     const last = m.rows[m.rows.length - 1];
+    if (last) app.lastRow = last;
     const heat = {};
     if (last) app.init.joints.forEach((j) => (heat[j] = last["cu1_" + j]));
     view.setPose(m.pose, last ? heat : null, m.status.fallen);
@@ -134,7 +135,7 @@
       init.speeds.map((s) => el("option", { value: s, text: `${s}\u00d7` })));
     const winSel = el("select", { id: "window", title: "Time shown in the plots", onchange: (e) => { app.window = Number(e.target.value); app.dirty = true; } },
       [10, 30, 60].map((s) => el("option", { value: s, text: `${s} s` })));
-    const jointSel = el("select", { id: "joint", title: "Joint shown in the heat and torque plots", onchange: (e) => setJoint(e.target.value) },
+    const jointSel = el("select", { id: "joint", title: "Joint shown in the heat, torque and temperature plots", onchange: (e) => setJoint(e.target.value) },
       PAIRS.map((p) => el("option", { value: p, text: `${p.replace("_", " ")}, left and right` })),
       init.joints.filter((j) => !/^(left|right)_/.test(j)).map((j) => el("option", { value: j, text: j.replace("_", " ") })));
     const heatSel = el("select", { title: "Top of the heat colour scale", onchange: (e) => { app.heatMax = Number(e.target.value); view.setHeatMax(app.heatMax); app.dirty = true; } },
@@ -215,7 +216,7 @@
     return el("span", { class: "src" + (star ? " est" : ""), title: source }, (star ? "* " : "") + source);
   }
   function defaults() { const d = {}; app.init.params.forEach((p) => { if (p.kind !== "fixed") d[p.id] = defaultOf(p); }); return d; }
-  function defaultOf(p) { return { mode: "policy", command_delay: true, seed: 0, vin: 7.4, vin_drop_gain: 0.1 }[p.id] ?? p.value; }
+  function defaultOf(p) { return app.init.defaults[p.id] ?? p.value; }  // the server's defaults; p.value is the current setting
 
   /** One typed-value + slider row. get/set read and write the draft; onCommit fires on a valid change. */
   function numberRow(p, get, set, onCommit, extra = {}) {
@@ -407,6 +408,7 @@
         `${init.window_s} s means: legs ${s && s.ready ? fmt(s.leg_copper_w, 2) : "\u2013"} W copper, speed ${s && s.ready ? fmt(s.speed, 3) : "\u2013"} m/s, ` +
         `turn ${s && s.ready ? fmt(s.yaw_rate, 2) : "\u2013"} rad/s, max tilt ${s && s.ready ? fmt(s.max_tilt_deg, 1) : "\u2013"} deg, ` +
         `knee L/R ${s && s.ready && s.knee_ratio !== null ? fmt(s.knee_ratio, 2) : "\u2013"}`),
+      hottestSpan(s, init),
       el("small", {}, `MuJoCo ${init.meta.mujoco}, BAM ${init.meta.bam} ${init.meta.bam_model}, microduck_rl ${init.meta.microduck_rl_commit.slice(0, 7)}`),
     ];
     const bar = $("#status"); bar.textContent = ""; parts.forEach((p) => p && bar.append(p));
@@ -423,6 +425,22 @@
       dot.title = on ? "Acting now" : sent ? "Not acting now (outside its time window)" : "Not applied yet";
     });
   }
+  function hottestSpan(s, init) {
+    const row = app.lastRow, limit = init.settings.limit_c;
+    let joint = null, temp = -Infinity;
+    if (row) init.joints.forEach((j) => { const v = row["T_" + j]; if (Number.isFinite(v) && v > temp) { temp = v; joint = j; } });
+    if (!joint) return el("span", {}, "hottest servo \u2013");
+    let left = "\u2013";
+    if (s && s.ready) {
+      const v = s.time_to_limit_s[joint];
+      left = v === null ? "never" : v <= 0 ? "past it" : v < 600 ? `${fmt(v, 0)} s` : `${fmt(v / 60, 1)} min`;
+    }
+    const over = temp > limit, warn = s && s.ready && s.time_to_limit_s[joint] !== null;
+    return el("span", { class: over ? "bad" : warn ? "warn" : "",
+      title: `Model temperature now (one thermal node per servo, assumed C and R_th). Time to the ${limit} \u00b0C ` +
+        `Temperature Limit at the heat of the last ${init.window_s} s; never when the steady state stays under it.` },
+      `hottest servo ${joint.replace("_", " ")} ${fmt(temp, 1)} \u00b0C, to ${limit} \u00b0C: ${left}`);
+  }
   function renderAll() {
     renderCommands(); renderSettings(); renderFaults(); renderRuns(); renderStatus(); syncCommand();
     app.dirty = true;
@@ -436,12 +454,14 @@
     const c = app.run.cols, t = c.t;
     const t1 = Math.max(t.length ? t[t.length - 1] : 0, app.window), t0 = t1 - app.window;
     const js = jointSeries(app.joint), label = app.joint.replace("_", " ");
+    const ambient = app.init.settings.ambient_c;
     const S = (cols, key, o) => ({ t: cols.t, y: cols[key] || [], ...o });
     const axes = [
       { title: "Forward speed, 1 s mean (m/s)", min: [-0.05, 0.35], series: [S(c, "v_fwd", { name: "speed", color: COL[0] }), S(c, "cmd_vx", { name: "command vx", color: COL[1], dash: true })] },
       { title: "Turn rate, 1 s mean (rad/s)", min: [-0.3, 0.3], series: [S(c, "yaw_rate", { name: "turn rate", color: COL[0] }), S(c, "cmd_wz", { name: "command wz", color: COL[1], dash: true })] },
       { title: `Copper heat, ${label}, 1 s mean (W)`, min: [0, 0.2], series: js.map(([k, n], i) => S(c, "cu1_" + k, { name: n, color: COL[i] })) },
       { title: `Motor torque, ${label}, 20 ms mean (N m)`, min: [-0.05, 0.05], series: js.map(([k, n], i) => S(c, "tau_" + k, { name: n, color: COL[i] })) },
+      { title: `Model temperature, ${label} (\u00b0C)`, min: [ambient, ambient + 0.5], series: js.map(([k, n], i) => S(c, "T_" + k, { name: n, color: COL[i] })) },
     ];
     app.runs.filter((r) => r.overlay).forEach((r, n) => {
       const o = { alpha: 0.4, width: 1, color: COL[3 + n] };
@@ -450,6 +470,7 @@
       js.forEach(([k], i) => {
         axes[2].series.push(S(r.cols, "cu1_" + k, { ...o, name: i ? "" : `run #${r.id}` }));
         axes[3].series.push(S(r.cols, "tau_" + k, { ...o, name: i ? "" : `run #${r.id}` }));
+        axes[4].series.push(S(r.cols, "T_" + k, { ...o, name: i ? "" : `run #${r.id}` }));
       });
     });
     SimPlot.stacked(plotCanvas, axes, t0, t1);

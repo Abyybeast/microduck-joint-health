@@ -132,6 +132,7 @@ def test_report_reads_the_committed_gate_summaries():
     report = server.report(_controller())
     assert report["gate0"]["gate"] == "GATE 0"
     assert report["gate1"]["gate"] == "GATE 1"
+    assert report["gate2"]["gate"] == "GATE 2" and report["gate2"]["verdict"]["passed"]
     assert report["meta"]["mujoco"] == "4.2.0"
     assert report["provenance"]
     assert report["golden"]["cases"]
