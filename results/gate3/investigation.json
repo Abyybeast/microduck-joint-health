@@ -1,0 +1,191 @@
+{
+ "false_alarms": 20,
+ "exposure_h": 12.432222222222222,
+ "per_hour": 1.608722852801859,
+ "pairs": [
+  {
+   "run_id": "test-079-turn_left-healthy",
+   "joint": "right_knee",
+   "alarms": 18
+  },
+  {
+   "run_id": "test-100-turn_left-jam",
+   "joint": "neck_pitch",
+   "alarms": 2
+  }
+ ],
+ "thermal_healthy": {
+  "tuning": {
+   "units": 1635,
+   "max_ge_1": 0,
+   "near_120s": 0,
+   "top": [
+    {
+     "run_id": "tuning-133-squat-backlash",
+     "joint": "right_knee",
+     "max": 0.9108899526889853,
+     "s_near": 15,
+     "crossings": 0,
+     "r_unit": 1.103,
+     "c_unit": 0.858,
+     "excess_k": 2.575942664712667
+    },
+    {
+     "run_id": "tuning-003-stand-healthy",
+     "joint": "left_hip_roll",
+     "max": 0.8211458011986338,
+     "s_near": 0,
+     "crossings": 0,
+     "r_unit": 1.0,
+     "c_unit": 0.926,
+     "excess_k": 0.0
+    },
+    {
+     "run_id": "tuning-015-stand-friction",
+     "joint": "left_hip_roll",
+     "max": 0.810380176122919,
+     "s_near": 0,
+     "crossings": 0,
+     "r_unit": 0.893,
+     "c_unit": 0.979,
+     "excess_k": -0.06522457227189289
+    },
+    {
+     "run_id": "tuning-054-walk-poor_cooling",
+     "joint": "left_hip_yaw",
+     "max": 0.7947975943472845,
+     "s_near": 0,
+     "crossings": 0,
+     "r_unit": 1.049,
+     "c_unit": 0.989,
+     "excess_k": 0.030199928522109943
+    },
+    {
+     "run_id": "tuning-019-stand-jam",
+     "joint": "left_hip_roll",
+     "max": 0.7932526442390163,
+     "s_near": 0,
+     "crossings": 0,
+     "r_unit": 1.022,
+     "c_unit": 1.002,
+     "excess_k": 0.01339248509332539
+    }
+   ]
+  },
+  "test": {
+   "units": 2055,
+   "max_ge_1": 1,
+   "near_120s": 1,
+   "top": [
+    {
+     "run_id": "test-079-turn_left-healthy",
+     "joint": "right_knee",
+     "max": 1.108873889187068,
+     "s_near": 772,
+     "crossings": 18,
+     "r_unit": 1.147,
+     "c_unit": 0.876,
+     "excess_k": 4.100143850964767
+    },
+    {
+     "run_id": "test-025-stand-jam",
+     "joint": "left_hip_roll",
+     "max": 0.8177575318278711,
+     "s_near": 0,
+     "crossings": 0,
+     "r_unit": 0.971,
+     "c_unit": 0.94,
+     "excess_k": -0.017595255106687562
+    },
+    {
+     "run_id": "test-029-stand-backlash",
+     "joint": "left_hip_roll",
+     "max": 0.8051448464684344,
+     "s_near": 0,
+     "crossings": 0,
+     "r_unit": 1.077,
+     "c_unit": 0.936,
+     "excess_k": 0.046708923732240976
+    },
+    {
+     "run_id": "test-029-stand-backlash",
+     "joint": "right_hip_roll",
+     "max": 0.7987618602227087,
+     "s_near": 0,
+     "crossings": 0,
+     "r_unit": 1.118,
+     "c_unit": 0.948,
+     "excess_k": 0.057313376503331376
+    },
+    {
+     "run_id": "test-025-stand-jam",
+     "joint": "right_hip_roll",
+     "max": 0.7958552820292486,
+     "s_near": 0,
+     "crossings": 0,
+     "r_unit": 1.083,
+     "c_unit": 0.932,
+     "excess_k": 0.04017725521555312
+    }
+   ]
+  }
+ },
+ "ablations": [
+  {
+   "off": "none",
+   "detected": 90,
+   "faults": 150,
+   "false_alarms": 20,
+   "per_hour": 1.608722852801859,
+   "runs_with_false_alarms": 2
+  },
+  {
+   "off": "current",
+   "detected": 90,
+   "faults": 150,
+   "false_alarms": 20,
+   "per_hour": 1.608722852801859,
+   "runs_with_false_alarms": 2
+  },
+  {
+   "off": "track",
+   "detected": 74,
+   "faults": 150,
+   "false_alarms": 20,
+   "per_hour": 1.608722852801859,
+   "runs_with_false_alarms": 2
+  },
+  {
+   "off": "travel",
+   "detected": 87,
+   "faults": 150,
+   "false_alarms": 18,
+   "per_hour": 1.447850567521673,
+   "runs_with_false_alarms": 1
+  },
+  {
+   "off": "speed",
+   "detected": 90,
+   "faults": 150,
+   "false_alarms": 20,
+   "per_hour": 1.608722852801859,
+   "runs_with_false_alarms": 2
+  },
+  {
+   "off": "thermal",
+   "detected": 79,
+   "faults": 150,
+   "false_alarms": 2,
+   "per_hour": 0.1608722852801859,
+   "runs_with_false_alarms": 1
+  },
+  {
+   "off": "load",
+   "detected": 90,
+   "faults": 150,
+   "false_alarms": 20,
+   "per_hour": 1.608722852801859,
+   "runs_with_false_alarms": 2
+  }
+ ]
+}

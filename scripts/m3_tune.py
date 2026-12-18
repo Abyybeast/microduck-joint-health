@@ -125,7 +125,7 @@ def main(argv=None) -> int:
 
     lines = [
         "# M3 tuning (tuning split only)", "",
-        f"{len(runs)} tuning runs, {hours:.2f} h of healthy exposure after the 30 s warm-up. "
+        f"{len(runs)} tuning runs, {hours:.2f} h of healthy exposure after the {detectors.WARMUP_S:.0f} s warm-up. "
         f"False alarm budget fixed before tuning: {TUNING_FALSE_ALARMS_PER_HOUR} per hour, "
         f"{budget} alarms. Every run scored with a calibration fitted without it.", "",
         "## Thresholds", "",
