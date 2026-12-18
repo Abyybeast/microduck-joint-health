@@ -70,8 +70,12 @@ the true temperature.
 ## Detectors (detectors.py)
 
 All three work on 1 s windows of the signals above and use only the past. Warm-up: no
-alarm in the first 30 s. Per joint each gives a health score 0 to 100 (50 is the alarm
-level), a likely fault, a confidence and a time to 70 degC, with the signals behind them.
+alarm in the first 120 s. (The first design said 30 s. On the tuning split a healthy
+standing duck still settles for about two minutes after it gets up: right knee current
+77 mA at 2 s, 42 mA at 90 s; tracking error 283 to 205 mrad. Changed before the test
+split was opened; fault onsets start at 120 s, so no fault falls in the warm-up.)
+Per joint each gives a health score 0 to 100 (50 is the alarm level), a likely fault,
+a confidence and a time to 70 degC, with the signals behind them.
 
 1. **Baseline**: alarm when a servo reads 60 degC or more. Time to 70 degC: straight line
    through the last 120 s of readings.
@@ -79,13 +83,21 @@ level), a likely fault, a confidence and a time to 70 degC, with the signals beh
    tracking error, over a 30 s window, against the healthy ratio of that scenario (a
    healthy duck is not symmetric: GATE 1). On in `walk` and `squat`, off in turns and
    while standing (PLAN.md section 6 names straight walking and squats).
-3. **Residual**: per joint, current and tracking error against the healthy fleet
-   baseline of the scenario (EWMA, in units of the healthy spread), and a thermal
-   Kalman filter on the nominal servo model driven by the calibrated heat proxy, which
-   estimates the heat the model does not explain. Time to 70 degC comes from the filter.
+3. **Residual**: per joint, current, tracking error, travel and speed against the healthy
+   fleet baseline of the scenario (EWMA, 20 s, in units of the healthy spread), the median
+   current z of the ten leg servos (overload), and a thermal Kalman filter on the nominal
+   servo model driven by the calibrated heat proxy, which estimates the heat the model
+   does not explain; that heat is also compared with its healthy fleet spread, per joint,
+   so a low-power joint is judged on its own scale. Time to 70 degC comes from the filter.
+   The fault label comes from which channels crossed (rules in `ResidualDetector.run`);
+   its confidence is the share of tuning detections with that label that were right.
 
 Calibration (healthy baselines, the heat proxy factor of each joint, thresholds) uses
-only what the robot sees on the tuning runs: readings and the run labels.
+only what the robot sees on the tuning runs: readings and the run labels. Thresholds are
+tuned on leave-one-run-out scores of the tuning runs (each run scored with baselines
+fitted without it), starting just above every healthy value and lowered only to buy
+tuning detections, within 0.3 false alarms per hour of tuning exposure
+(`scripts/m3_tune.py`).
 
 ## Evaluation (evaluate.py, scripts/gate3_evaluate.py)
 
