@@ -17,16 +17,23 @@ model is not written, and nothing here has been compared with a real robot.
 ## GATE 0 result
 
 `scripts/gate0_reproduce.py` writes [results/gate0/comparison.md](results/gate0/comparison.md).
-All six probe cases come out within 4% of the plan (the criterion is 15% for the healthy squat).
-Heat in that table is copper loss only, `(motor torque / kt)^2 * R`.
+In all six probe cases the knee heat is at most 3.1% from the plan (the criterion is 15% for the
+healthy squat). The left/right ratio is within 2% of the plan, except with friction x5: 0.56 here
+against 0.53 (+5%). Heat in that table is copper loss only, `(motor torque / kt)^2 * R`.
 
-Two things in that report limit what the numbers mean:
+Three things in that report limit what the numbers mean:
 
-- The probe squat is not a steady exercise. With the open-loop command the duck sinks, and after
-  about 25 s the knees stop moving and hold a deep crouch. The mean from 2 s to 22 s is the mean of
-  that transient.
-- The gantry carries no weight, but in the crouch it holds the trunk with about 0.6 N m at a tilt of
-  up to 18 degrees.
+- The probe squat is not a steady exercise. Left knee travel per 1 s cycle is 0.42 rad in the first
+  cycle (the command is 0.4 rad), 0.17 rad in the seventh, and below 0.04 rad from t = 7 s on, while
+  the duck keeps sinking. For 15 of the 20 s in the 2 s to 22 s window the knees hold a sinking
+  crouch, and the mean heat is the mean of that transient.
+- With friction x2, x3 or x5 on the left knee, that knee moves 0.004 to 0.007 rad per cycle on
+  average from t = 2 s. The lower heat of the worn knee in those rows comes with a knee that is
+  stuck.
+- At +200 g the shanks rest on the floor and take 12.5% of the vertical force over the window. The
+  gantry carries no weight, but it pushes the trunk sideways with up to 2.0 N (3.5 N at +200 g), and
+  in the crouch of a 60 s run it holds the trunk with 0.59 N m on average at a tilt of up to 18.1
+  degrees.
 
 `scripts/check_bam_friction_ids.py` records a side finding about the upstream BAM controller
 ([results/gate0/bam_friction_ids.json](results/gate0/bam_friction_ids.json)).

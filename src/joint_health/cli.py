@@ -47,7 +47,12 @@ def parse_args(argv=None) -> argparse.Namespace:
     run.add_argument("--mean-from", type=float, default=2.0, metavar="S",
                      help="start of the averaging window in seconds (default: %(default)s)")
     run.add_argument("--out", metavar="FILE", help="write the run as a compressed .npz file")
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.command == "run" and not args.mean_from < args.duration:
+        # refused here, before the run, so that a finished run is never thrown away
+        run.error(f"--mean-from ({args.mean_from:g} s) must be before the end of the run "
+                  f"(--duration {args.duration:g} s)")
+    return args
 
 
 def scenario_from_args(args: argparse.Namespace) -> sr.Scenario:

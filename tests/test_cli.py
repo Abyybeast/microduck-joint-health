@@ -41,6 +41,18 @@ def test_run_rejects_a_friction_argument_without_a_factor(capsys):
     assert "JOINT=FACTOR" in capsys.readouterr().err
 
 
+def test_run_refuses_an_averaging_window_that_starts_after_the_run_ends(monkeypatch, capsys):
+    def never(scenario):
+        raise AssertionError("the run must not start")
+
+    monkeypatch.setattr(sr, "run", never)
+
+    with pytest.raises(SystemExit):
+        cli.main(["run", "--duration", "1"])  # --mean-from defaults to 2 s
+
+    assert "--mean-from" in capsys.readouterr().err
+
+
 @pytest.mark.sim
 def test_run_writes_the_run_file_and_prints_the_knee_heat(tmp_path, capsys):
     pytest.importorskip("mujoco")

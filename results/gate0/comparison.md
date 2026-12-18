@@ -11,37 +11,39 @@ Heat here is copper loss only, `(motor torque / kt)^2 * R`, averaged from t = 2 
 | Case | Left knee: plan [W] | here [W] | diff | Right knee: plan [W] | here [W] | diff | L/R ratio: plan | here | Within 15% |
 |---|---|---|---|---|---|---|---|---|---|
 | Standing | 0.029 | 0.028 | -2.0% | 0.026 | 0.026 | +0.1% | 1.09 | 1.09 | yes |
-| Squat, healthy | 0.782 | 0.782 | +0.1% | 0.762 | 0.762 | +0.0% | 1.03 | 1.03 | yes |
+| Squat, healthy | 0.782 | 0.782 | +0.0% | 0.762 | 0.762 | +0.0% | 1.03 | 1.03 | yes |
 | Squat, left knee friction x2 | 0.693 | 0.691 | -0.3% | 0.771 | 0.769 | -0.3% | 0.90 | 0.90 | yes |
-| Squat, left knee friction x3 | 0.599 | 0.594 | -0.8% | 0.724 | 0.722 | -0.2% | 0.83 | 0.82 | yes |
-| Squat, left knee friction x5 | 0.181 | 0.187 | +3.2% | 0.341 | 0.335 | -1.6% | 0.53 | 0.56 | yes |
-| Squat, +200 g on trunk | 1.378 | 1.380 | +0.1% | 1.332 | 1.314 | -1.3% | 1.03 | 1.05 | yes |
+| Squat, left knee friction x3 | 0.599 | 0.595 | -0.7% | 0.724 | 0.722 | -0.3% | 0.83 | 0.82 | yes |
+| Squat, left knee friction x5 | 0.181 | 0.187 | +3.1% | 0.341 | 0.335 | -1.6% | 0.53 | 0.56 | yes |
+| Squat, +200 g on trunk | 1.378 | 1.380 | +0.2% | 1.332 | 1.314 | -1.3% | 1.03 | 1.05 | yes |
 
 ## Behind the averages
 
-The gantry applies no vertical force. Ground force over weight shows that the legs carry the whole robot. The gantry force, torque and tilt show how much the gantry had to hold the trunk.
+The gantry applies no vertical force, so ground force over weight is 1 whatever touches the floor: it shows that the gantry carries no weight, not that the feet do. `Weight off the feet` is the share of the vertical floor force on parts other than the two feet, mean over the window. The gantry force, torque and tilt show how much the gantry had to hold the trunk.
 
-| Case | Ground force / weight | Gantry force max [N] | Gantry torque max [N m] | Tilt max [deg] | Trunk height min [m] | Left knee travel [rad] | Right knee travel [rad] | Knee friction heat L / R [W] |
-|---|---|---|---|---|---|---|---|---|
-| Standing | 1.000 | 0.03 | 0.03 | 0.7 | 0.114 | 0.013 | 0.015 | 0.0000 / 0.0000 |
-| Squat, healthy | 1.000 | 2.01 | 0.51 | 14.6 | 0.073 | 0.358 | 0.378 | 0.0048 / 0.0046 |
-| Squat, left knee friction x2 | 1.000 | 1.94 | 0.52 | 14.9 | 0.074 | 0.122 | 0.311 | 0.0008 / 0.0027 |
-| Squat, left knee friction x3 | 1.000 | 1.85 | 0.51 | 14.8 | 0.076 | 0.099 | 0.302 | 0.0007 / 0.0033 |
-| Squat, left knee friction x5 | 1.000 | 0.67 | 0.17 | 4.8 | 0.105 | 0.071 | 0.277 | 0.0006 / 0.0107 |
-| Squat, +200 g on trunk | 1.000 | 3.46 | 0.61 | 17.7 | 0.065 | 0.179 | 0.166 | 0.0008 / 0.0007 |
+Knee travel is measured inside each 1 s squat cycle; the command is 0.4 rad per cycle. A knee counts as stalled from the first cycle after which its travel stays below 0.04 rad (10% of the command).
+
+| Case | Ground force / weight | Weight off the feet | Gantry force max [N] | Gantry torque max [N m] | Tilt max [deg] | Trunk height min [m] | Knee travel per cycle, mean L / R [rad] | Knee stalls at L / R [s] | Knee friction heat L / R [W] |
+|---|---|---|---|---|---|---|---|---|---|
+| Standing | 1.000 | 0.0% | 0.03 | 0.03 | 0.7 | 0.114 | 0.001 / 0.001 | – | 0.0000 / 0.0000 |
+| Squat, healthy | 1.000 | 0.0% | 2.01 | 0.51 | 14.6 | 0.073 | 0.057 / 0.059 | 7 / 7 | 0.0048 / 0.0046 |
+| Squat, left knee friction x2 | 1.000 | 0.0% | 1.94 | 0.52 | 14.9 | 0.074 | 0.007 / 0.034 | 2 / 5 | 0.0008 / 0.0027 |
+| Squat, left knee friction x3 | 1.000 | 0.0% | 1.85 | 0.51 | 14.8 | 0.076 | 0.006 / 0.040 | 2 / 6 | 0.0007 / 0.0033 |
+| Squat, left knee friction x5 | 1.000 | 0.0% | 0.67 | 0.17 | 4.8 | 0.105 | 0.004 / 0.134 | 2 / 18 | 0.0006 / 0.0107 |
+| Squat, +200 g on trunk | 1.000 | 12.5% | 3.46 | 0.61 | 17.7 | 0.065 | 0.011 / 0.010 | 7 / 7 | 0.0008 / 0.0007 |
 
 ## The healthy squat over time
 
-One 60 s run of the healthy squat, same settings. The commanded knee travel is 0.4 rad.
+One 60 s run of the healthy squat, same settings. Left knee travel in each of the first 12 cycles [rad]: 0.422, 0.241, 0.217, 0.199, 0.191, 0.182, 0.174, 0.008, 0.013, 0.021, 0.036, 0.001. The left knee is stalled from t = 7 s.
 
-| Window [s] | Left knee [W] | Right knee [W] | Trunk height [m] | Left knee travel [rad] | Left knee target minus angle [rad] | Gantry torque mean [N m] | Tilt max [deg] |
-|---|---|---|---|---|---|---|---|
-| 2 to 5 | 0.345 | 0.303 | 0.108 | 0.226 | -0.176 | 0.07 | 4.7 |
-| 5 to 10 | 0.532 | 0.539 | 0.105 | 0.206 | -0.235 | 0.06 | 3.5 |
-| 10 to 15 | 0.857 | 0.843 | 0.094 | 0.068 | -0.319 | 0.17 | 8.6 |
-| 15 to 22 | 1.096 | 1.062 | 0.080 | 0.041 | -0.370 | 0.40 | 14.6 |
-| 22 to 30 | 1.192 | 1.170 | 0.070 | 0.003 | -0.390 | 0.53 | 16.6 |
-| 30 to 60 | 1.160 | 1.153 | 0.067 | 0.012 | -0.384 | 0.59 | 18.1 |
+| Window [s] | Left knee [W] | Right knee [W] | Trunk height [m] | Left knee travel per cycle [rad] | Left knee target minus angle [rad] | Gantry torque mean [N m] | Tilt max [deg] | Weight off the feet |
+|---|---|---|---|---|---|---|---|---|
+| 2 to 5 | 0.344 | 0.302 | 0.108 | 0.202 | -0.175 | 0.07 | 4.7 | 0.0% |
+| 5 to 10 | 0.533 | 0.540 | 0.105 | 0.080 | -0.236 | 0.06 | 3.5 | 0.0% |
+| 10 to 15 | 0.857 | 0.843 | 0.094 | 0.015 | -0.319 | 0.17 | 8.6 | 0.0% |
+| 15 to 22 | 1.095 | 1.061 | 0.080 | 0.007 | -0.370 | 0.40 | 14.6 | 0.0% |
+| 22 to 30 | 1.192 | 1.170 | 0.070 | 0.001 | -0.390 | 0.53 | 16.6 | 0.0% |
+| 30 to 60 | 1.160 | 1.153 | 0.067 | 0.001 | -0.384 | 0.59 | 18.1 | 0.7% |
 
 ## Time-step halving, healthy squat
 

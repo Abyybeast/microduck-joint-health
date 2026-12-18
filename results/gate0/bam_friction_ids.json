@@ -56,14 +56,14 @@
   },
   "healthy_squat_knee_copper_w": {
     "left_knee": {
-      "as_shipped": 0.7824505550845151,
-      "matched_by_dof_id": 0.6115823889039537,
-      "difference": -0.21837567252042578
+      "as_shipped": 0.7823715541639485,
+      "matched_by_dof_id": 0.6114814553123826,
+      "difference": -0.21842575684411364
     },
     "right_knee": {
-      "as_shipped": 0.7622759454071723,
-      "matched_by_dof_id": 0.5913267870831702,
-      "difference": -0.2242615149461249
+      "as_shipped": 0.762191794365523,
+      "matched_by_dof_id": 0.591217370014092,
+      "difference": -0.22431942408112182
     }
   },
   "window_s": [

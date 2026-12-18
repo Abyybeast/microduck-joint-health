@@ -59,13 +59,44 @@ CASES = {
 
 DRIFT_WINDOWS = ((2.0, 5.0), (5.0, 10.0), (10.0, 15.0), (15.0, 22.0), (22.0, 30.0), (30.0, 60.0))
 
+SQUAT_PERIOD_S = 1.0 / sr.SQUAT_FREQUENCY_HZ
+KNEE_COMMAND_RAD = 4.0 * sr.SQUAT_AMPLITUDE  # commanded knee travel in one squat cycle
+STALL_THRESHOLD_RAD = 0.1 * KNEE_COMMAND_RAD  # below this a knee counts as not following
+
 
 def percent(fraction: float) -> str:
     return f"{100.0 * fraction:+.1f}%"
 
 
+def seconds(value) -> str:
+    return "never" if value is None else f"{value:g}"
+
+
+def share(fraction: float) -> str:
+    # rounded first, so that a share of -1e-6 reads 0.0%, not -0.0%
+    return f"{round(100.0 * fraction, 1) + 0.0:.1f}%"
+
+
+def stall_cell(row: dict) -> str:
+    if not row["squat"]:
+        return "–"  # no squat command, nothing to follow
+    return f"{seconds(row['left_knee_stall_s'])} / {seconds(row['right_knee_stall_s'])}"
+
+
 def knee_columns(result: sr.RunResult):
     return [result.joint_names.index(name) for name in KNEES]
+
+
+def cycle_travel(result: sr.RunResult, column: int, start: float, end: float):
+    """Travel of one joint inside each squat cycle of the window: ``(starts, travel)``."""
+    return sr.travel_per_cycle(result.t, result.q[:, column], SQUAT_PERIOD_S, start, end)
+
+
+def stall(result: sr.RunResult, column: int):
+    """When a knee stops following the squat command [s]; ``None`` if it follows to the end."""
+    if not result.scenario.squat:
+        return None
+    return sr.stall_time(*cycle_travel(result, column, *WINDOW), STALL_THRESHOLD_RAD)
 
 
 def compare(label: str, result: sr.RunResult) -> dict:
@@ -76,6 +107,7 @@ def compare(label: str, result: sr.RunResult) -> dict:
     columns = knee_columns(result)
     return {
         "case": label,
+        "squat": result.scenario.squat,
         "reference_left_w": ref_left,
         "left_copper_w": left["copper_w"],
         "left_difference": evaluate.relative_difference(left["copper_w"], ref_left),
@@ -97,8 +129,11 @@ def compare(label: str, result: sr.RunResult) -> dict:
         "gantry_torque_max_nm": float(np.linalg.norm(result.gantry_torque[inside], axis=1).max()),
         "tilt_max_deg": float(np.degrees(np.arccos(result.trunk_up[inside, 2].min()))),
         "trunk_height_min_m": float(result.trunk_pos[inside, 2].min()),
-        "left_knee_travel_rad": float(np.ptp(result.q[inside][:, columns[0]])),
-        "right_knee_travel_rad": float(np.ptp(result.q[inside][:, columns[1]])),
+        "off_foot_share": sr.off_foot_share(result, *WINDOW),
+        "left_knee_cycle_travel_rad": float(cycle_travel(result, columns[0], *WINDOW)[1].mean()),
+        "right_knee_cycle_travel_rad": float(cycle_travel(result, columns[1], *WINDOW)[1].mean()),
+        "left_knee_stall_s": stall(result, columns[0]),
+        "right_knee_stall_s": stall(result, columns[1]),
         "heat_by_joint": heat,
     }
 
@@ -116,7 +151,8 @@ def drift(result: sr.RunResult) -> list[dict]:
             "left_copper_w": float(result.copper_w[inside, left].mean()),
             "right_copper_w": float(result.copper_w[inside, right].mean()),
             "trunk_height_m": float(result.trunk_pos[inside, 2].mean()),
-            "left_knee_travel_rad": float(np.ptp(result.q[inside, left])),
+            "left_knee_cycle_travel_rad": float(cycle_travel(result, left, start, end)[1].mean()),
+            "off_foot_share": sr.off_foot_share(result, start, end),
             "left_knee_error_rad": float(
                 (result.q_target[inside, left] - result.q[inside, left]).mean()),
             "gantry_torque_mean_nm": float(
@@ -141,6 +177,8 @@ def main() -> int:
     long_squat = sr.run(sr.Scenario(name="squat_healthy_60s", squat=True, duration_s=60.0))
     long_squat.save(RUNS / "squat_healthy_60s.npz")
     drift_rows = drift(long_squat)
+    long_left = knee_columns(long_squat)[0]
+    long_travel = cycle_travel(long_squat, long_left, 0.0, long_squat.scenario.duration_s)[1]
 
     half_step = sr.run(sr.Scenario(name="squat_healthy_half_step", squat=True, timestep=0.0025))
     half_heat = sr.mean_heat(half_step, *WINDOW)
@@ -165,15 +203,24 @@ def main() -> int:
         "tolerance": TOLERANCE,
         "versions": meta,
         "cases": rows,
+        "knee_travel": {
+            "cycle_s": SQUAT_PERIOD_S,
+            "commanded_rad": KNEE_COMMAND_RAD,
+            "stall_threshold_rad": STALL_THRESHOLD_RAD,
+            "healthy_squat_60s_left_knee_rad_per_cycle": [float(v) for v in long_travel],
+        },
         "healthy_squat_over_time": drift_rows,
         "time_step_halving": step_check,
-        "wall_time_s": round(time.time() - started, 1),
     }
-    (RESULTS / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    # Unix line ends on every machine, and no run time in the files, so that a
+    # rerun that changes no result changes no file.
+    (RESULTS / "summary.json").write_text(
+        json.dumps(summary, indent=2) + "\n", encoding="utf-8", newline="\n")
 
     fields = [key for key in rows[0] if key != "heat_by_joint"]
     with (RESULTS / "comparison.csv").open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
+        writer = csv.DictWriter(
+            handle, fieldnames=fields, extrasaction="ignore", lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -188,24 +235,31 @@ def main() -> int:
           "yes" if r["within_tolerance"] else "no"] for r in rows],
     )
     behind = evaluate.markdown_table(
-        ["Case", "Ground force / weight", "Gantry force max [N]", "Gantry torque max [N m]",
-         "Tilt max [deg]", "Trunk height min [m]", "Left knee travel [rad]",
-         "Right knee travel [rad]", "Knee friction heat L / R [W]"],
-        [[r["case"], f"{r['ground_force_over_weight']:.3f}", f"{r['gantry_force_max_n']:.2f}",
+        ["Case", "Ground force / weight", "Weight off the feet", "Gantry force max [N]",
+         "Gantry torque max [N m]", "Tilt max [deg]", "Trunk height min [m]",
+         "Knee travel per cycle, mean L / R [rad]", "Knee stalls at L / R [s]",
+         "Knee friction heat L / R [W]"],
+        [[r["case"], f"{r['ground_force_over_weight']:.3f}", share(r["off_foot_share"]),
+          f"{r['gantry_force_max_n']:.2f}",
           f"{r['gantry_torque_max_nm']:.2f}", f"{r['tilt_max_deg']:.1f}",
-          f"{r['trunk_height_min_m']:.3f}", f"{r['left_knee_travel_rad']:.3f}",
-          f"{r['right_knee_travel_rad']:.3f}",
+          f"{r['trunk_height_min_m']:.3f}",
+          f"{r['left_knee_cycle_travel_rad']:.3f} / {r['right_knee_cycle_travel_rad']:.3f}",
+          stall_cell(r),
           f"{r['left_friction_w']:.4f} / {r['right_friction_w']:.4f}"] for r in rows],
     )
     over_time = evaluate.markdown_table(
         ["Window [s]", "Left knee [W]", "Right knee [W]", "Trunk height [m]",
-         "Left knee travel [rad]", "Left knee target minus angle [rad]",
-         "Gantry torque mean [N m]", "Tilt max [deg]"],
+         "Left knee travel per cycle [rad]", "Left knee target minus angle [rad]",
+         "Gantry torque mean [N m]", "Tilt max [deg]", "Weight off the feet"],
         [[f"{d['window_s'][0]:g} to {d['window_s'][1]:g}", f"{d['left_copper_w']:.3f}",
           f"{d['right_copper_w']:.3f}", f"{d['trunk_height_m']:.3f}",
-          f"{d['left_knee_travel_rad']:.3f}", f"{d['left_knee_error_rad']:+.3f}",
-          f"{d['gantry_torque_mean_nm']:.2f}", f"{d['tilt_max_deg']:.1f}"] for d in drift_rows],
+          f"{d['left_knee_cycle_travel_rad']:.3f}", f"{d['left_knee_error_rad']:+.3f}",
+          f"{d['gantry_torque_mean_nm']:.2f}", f"{d['tilt_max_deg']:.1f}",
+          share(d["off_foot_share"])] for d in drift_rows],
     )
+    first_cycles = ", ".join(f"{v:.3f}" for v in long_travel[:12])
+    long_stall = sr.stall_time(
+        SQUAT_PERIOD_S * np.arange(len(long_travel)), long_travel, STALL_THRESHOLD_RAD)
     halving = evaluate.markdown_table(
         ["Knee", "5 ms step [W]", "2.5 ms step [W]", "diff"],
         [[name, f"{c['step_5ms_w']:.3f}", f"{c['step_2p5ms_w']:.3f}", percent(c["difference"])]
@@ -223,18 +277,25 @@ def main() -> int:
         f"averaged from t = {WINDOW[0]:g} s to {WINDOW[1]:g} s.",
         comparison,
         "## Behind the averages",
-        "The gantry applies no vertical force. Ground force over weight shows that the legs "
-        "carry the whole robot. The gantry force, torque and tilt show how much the gantry "
-        "had to hold the trunk.",
+        "The gantry applies no vertical force, so ground force over weight is 1 whatever touches "
+        "the floor: it shows that the gantry carries no weight, not that the feet do. "
+        "`Weight off the feet` is the share of the vertical floor force on parts other than the "
+        "two feet, mean over the window. The gantry force, torque and tilt show how much the "
+        "gantry had to hold the trunk.",
+        f"Knee travel is measured inside each {SQUAT_PERIOD_S:g} s squat cycle; the command is "
+        f"{KNEE_COMMAND_RAD:g} rad per cycle. A knee counts as stalled from the first cycle after "
+        f"which its travel stays below {STALL_THRESHOLD_RAD:g} rad (10% of the command).",
         behind,
         "## The healthy squat over time",
-        "One 60 s run of the healthy squat, same settings. The commanded knee travel is 0.4 rad.",
+        "One 60 s run of the healthy squat, same settings. Left knee travel in each of the first "
+        f"12 cycles [rad]: {first_cycles}. The left knee is stalled from t = {seconds(long_stall)} s.",
         over_time,
         "## Time-step halving, healthy squat",
         halving,
     ])
-    (RESULTS / "comparison.md").write_text(report + "\n", encoding="utf-8")
+    (RESULTS / "comparison.md").write_text(report + "\n", encoding="utf-8", newline="\n")
     print(report)
+    print(f"\nwall time {time.time() - started:.1f} s")
     return 0 if gate_pass else 1
 
 

@@ -111,7 +111,8 @@ def main() -> int:
         "window_s": list(WINDOW),
     }
     RESULTS.mkdir(parents=True, exist_ok=True)
-    (RESULTS / "bam_friction_ids.json").write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
+    (RESULTS / "bam_friction_ids.json").write_text(
+        json.dumps(out, indent=2) + "\n", encoding="utf-8", newline="\n")
 
     print("joint ids BAM compares with :", ids["bam_compares_with_joint_ids"])
     print("efc_id of the friction rows :", ids["efc_id_of_friction_rows"])

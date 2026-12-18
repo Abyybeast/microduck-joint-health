@@ -118,3 +118,48 @@ def test_window_mean_refuses_an_empty_window():
 
     with pytest.raises(ValueError, match="no samples"):
         sr.window_mean(t, t, 5.0, 6.0)
+
+
+def _swing(t):
+    return 0.1 * (1.0 - np.cos(2.0 * np.pi * t))  # 0.2 rad peak to peak at 1 Hz
+
+
+def test_travel_per_cycle_gives_the_swing_of_each_full_cycle():
+    t = np.arange(4000) * 0.005  # 20 s
+
+    starts, travel = sr.travel_per_cycle(t, _swing(t), 1.0, 2.0, 20.0)
+
+    np.testing.assert_allclose(starts, np.arange(2.0, 20.0))
+    np.testing.assert_allclose(travel, 0.2, atol=1e-4)
+
+
+def test_travel_per_cycle_does_not_count_slow_drift_as_swing():
+    t = np.arange(4000) * 0.005
+    stuck_and_sinking = np.where(t < 5.0, _swing(t), 0.0) + 0.02 * t  # swings 5 s, then only drifts
+
+    _, travel = sr.travel_per_cycle(t, stuck_and_sinking, 1.0, 5.0, 20.0)
+
+    np.testing.assert_allclose(travel, 0.02, atol=1e-3)  # the drift of one cycle
+    assert np.ptp(stuck_and_sinking[t >= 5.0]) > 10 * travel.max()
+
+
+def test_travel_per_cycle_leaves_out_a_cycle_that_does_not_fit_the_window():
+    t = np.arange(1000) * 0.005  # 5 s
+
+    starts, travel = sr.travel_per_cycle(t, _swing(t), 1.0, 2.0, 4.5)
+
+    np.testing.assert_allclose(starts, [2.0, 3.0])
+    assert travel.shape == (2,)
+
+
+def test_stall_time_is_the_start_of_the_first_cycle_from_which_travel_stays_small():
+    starts = np.arange(2.0, 10.0)
+    travel = np.array([0.22, 0.20, 0.01, 0.18, 0.17, 0.008, 0.03, 0.002])  # one dip, then stalled
+
+    assert sr.stall_time(starts, travel, 0.04) == 7.0
+
+
+def test_stall_time_is_none_while_the_joint_still_swings_at_the_end():
+    starts = np.arange(2.0, 6.0)
+
+    assert sr.stall_time(starts, np.array([0.2, 0.01, 0.01, 0.2]), 0.04) is None

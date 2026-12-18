@@ -95,6 +95,34 @@ def window_mean(t, values, t_start, t_end):
     return np.asarray(values)[inside].mean(axis=0)
 
 
+def travel_per_cycle(t, values, period_s, t_start, t_end):
+    """Peak-to-peak travel of ``values`` inside each full cycle of ``period_s``.
+
+    Cycles start at ``t_start``; one that does not fit before ``t_end`` is left
+    out. Returns ``(starts, travel)``, one entry per cycle. Travel over a whole
+    window would count slow drift as motion; travel inside one cycle does not.
+    """
+    t, values = np.asarray(t), np.asarray(values)
+    count = int(np.floor((t_end - t_start) / period_s + 1e-9))
+    starts = t_start + period_s * np.arange(count)
+    travel = np.zeros(count)
+    for i, start in enumerate(starts):
+        inside = (t >= start) & (t < start + period_s)
+        if not inside.any():
+            raise ValueError(f"no samples between {start} s and {start + period_s} s")
+        travel[i] = np.ptp(values[inside])
+    return starts, travel
+
+
+def stall_time(starts, travel, threshold):
+    """Start of the first cycle from which ``travel`` stays below ``threshold``, else ``None``."""
+    moving = np.flatnonzero(np.asarray(travel) >= threshold)
+    first_stalled = 0 if moving.size == 0 else int(moving[-1]) + 1
+    if first_stalled >= len(starts):
+        return None
+    return float(np.asarray(starts)[first_stalled])
+
+
 def upstream_dir() -> Path:
     """Path of the pinned ``microduck_rl`` clone.
 
@@ -165,9 +193,11 @@ class Scenario:
 
 _ARRAYS = (
     "t", "q", "dq", "q_target", "torque", "copper_w", "friction_w",
-    "trunk_pos", "trunk_up", "ground_force_z", "gantry_force", "gantry_torque",
+    "trunk_pos", "trunk_up", "ground_force_z", "foot_force_z", "gantry_force", "gantry_torque",
     "kt", "resistance",
 )
+#: collision geoms of the two feet in the upstream model, left then right
+FOOT_GEOMS = ("left_foot_collision", "right_foot_collision")
 
 
 @dataclass
@@ -186,6 +216,7 @@ class RunResult:
     trunk_pos: np.ndarray  # [m] trunk position, world frame
     trunk_up: np.ndarray  # trunk z axis in the world frame
     ground_force_z: np.ndarray  # [N] vertical force of all contacts on the robot
+    foot_force_z: np.ndarray  # [N] vertical floor force on the left and right foot
     gantry_force: np.ndarray  # [N] gantry force on the trunk, world frame
     gantry_torque: np.ndarray  # [N m] gantry torque on the trunk, world frame
     kt: np.ndarray  # [Nm/A] per joint, BAM effective value
@@ -200,8 +231,13 @@ class RunResult:
         return {k: v for k, v in self.motor_params.items() if k.startswith(FRICTION_PREFIXES)}
 
     def save(self, path) -> Path:
-        """Write the run as one compressed ``.npz`` file and return its path."""
+        """Write the run as one compressed ``.npz`` file and return its path.
+
+        ``.npz`` is added to a name that does not end in it, as numpy does.
+        """
         path = Path(path)
+        if path.suffix != ".npz":
+            path = path.with_name(path.name + ".npz")
         path.parent.mkdir(parents=True, exist_ok=True)
         header = {
             "scenario": asdict(self.scenario),
@@ -283,6 +319,9 @@ def run(scenario: Scenario) -> RunResult:
     q, dq, q_target, torque, friction_w = (np.zeros((steps, joints)) for _ in range(5))
     trunk_pos, trunk_up, gantry_force, gantry_torque = (np.zeros((steps, 3)) for _ in range(4))
     ground_force_z = np.zeros(steps)
+    foot_force_z = np.zeros((steps, len(FOOT_GEOMS)))
+    foot_column = {model.geom(name).id: i for i, name in enumerate(FOOT_GEOMS)}
+    contact_force = np.zeros(6)
     rotation = np.zeros(9)
     coulomb = np.zeros(model.nv)
 
@@ -302,7 +341,9 @@ def run(scenario: Scenario) -> RunResult:
 
         ctrl.update()  # BAM: motor torque into data.ctrl, friction budget into the model
 
-        t[step] = data.time
+        # Nominal time, not data.time: the simulator adds the step up, so its
+        # clock is a few 1e-14 s off the multiples that windows are cut at.
+        t[step] = step * scenario.timestep
         q[step] = data.qpos[ctrl.qpos_indexes]
         dq[step] = data.qvel[dofs]
         q_target[step] = target
@@ -327,6 +368,20 @@ def run(scenario: Scenario) -> RunResult:
         # Constraint force on the root translation is the sum of all contact
         # forces on the robot: internal constraints cancel there.
         ground_force_z[step] = data.qfrc_constraint[vadr + 2]
+        for index in range(data.ncon):
+            contact = data.contact[index]
+            on_first = model.geom_bodyid[contact.geom2] == 0  # the other geom is the world
+            if not on_first and model.geom_bodyid[contact.geom1] != 0:
+                continue  # robot against robot
+            column = foot_column.get(int(contact.geom1 if on_first else contact.geom2))
+            if column is None:
+                continue
+            mujoco.mj_contactForce(model, data, index, contact_force)
+            # Rows of contact.frame are the contact axes in world coordinates;
+            # the force acts on geom2, and with the opposite sign on geom1.
+            vertical = contact.frame[2] * contact_force[0] + contact.frame[5] * contact_force[1] \
+                + contact.frame[8] * contact_force[2]
+            foot_force_z[step, column] += -vertical if on_first else vertical
 
     current = motor.phase_current(torque, kt)
     meta = {
@@ -351,7 +406,7 @@ def run(scenario: Scenario) -> RunResult:
         copper_w=motor.copper_loss(current, resistance),
         friction_w=friction_w,
         trunk_pos=trunk_pos, trunk_up=trunk_up,
-        ground_force_z=ground_force_z,
+        ground_force_z=ground_force_z, foot_force_z=foot_force_z,
         gantry_force=gantry_force, gantry_torque=gantry_torque,
         kt=kt, resistance=resistance,
         total_mass_kg=float(model.body_mass.sum()),
@@ -372,3 +427,15 @@ def mean_heat(result: RunResult, t_start: float, t_end: float) -> dict:
         }
         for i, name in enumerate(result.joint_names)
     }
+
+
+def off_foot_share(result: RunResult, t_start: float, t_end: float) -> float:
+    """Share of the vertical ground force that parts other than the feet take.
+
+    Zero while the duck stands on its feet only. It is above zero when a shank,
+    the trunk or the head rests on the floor, and then the leg servos no longer
+    carry the whole robot.
+    """
+    ground = window_mean(result.t, result.ground_force_z, t_start, t_end)
+    feet = window_mean(result.t, result.foot_force_z.sum(axis=1), t_start, t_end)
+    return float(1.0 - feet / ground)

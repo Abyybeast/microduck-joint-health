@@ -1,5 +1,7 @@
 """Headless runner on the real upstream model (MuJoCo + BAM + pinned clone)."""
 
+import dataclasses
+
 import numpy as np
 import pytest
 
@@ -36,6 +38,13 @@ def squat():
     return sr.run(sr.Scenario(name="squat", duration_s=4.0, squat=True))
 
 
+@pytest.fixture(scope="module")
+def loaded_squat():
+    return sr.run(
+        sr.Scenario(name="loaded_squat", duration_s=10.0, squat=True, trunk_extra_mass_kg=0.2)
+    )
+
+
 def test_joints_come_in_the_protocol_order(standing):
     assert tuple(standing.joint_names) == JOINTS
 
@@ -59,9 +68,24 @@ def test_saved_run_loads_back_identical(tmp_path, squat):
 
     assert loaded.scenario == squat.scenario
     assert tuple(loaded.joint_names) == tuple(squat.joint_names)
-    np.testing.assert_array_equal(loaded.torque, squat.torque)
-    np.testing.assert_array_equal(loaded.friction_w, squat.friction_w)
     assert loaded.meta == squat.meta
+    arrays = [f.name for f in dataclasses.fields(squat)
+              if isinstance(getattr(squat, f.name), np.ndarray)]
+    assert "foot_force_z" in arrays and len(arrays) >= 15
+    for name in arrays:
+        np.testing.assert_array_equal(getattr(loaded, name), getattr(squat, name), err_msg=name)
+
+
+def test_save_returns_the_file_it_wrote_when_the_name_has_no_extension(tmp_path, squat):
+    path = squat.save(tmp_path / "squat")
+
+    assert path.name == "squat.npz"
+    assert sr.RunResult.load(path).scenario == squat.scenario
+
+
+def test_time_stamps_are_exact_multiples_of_the_step(standing):
+    # so that the sample at 2 s belongs to a window that starts at 2 s
+    np.testing.assert_array_equal(standing.t, np.arange(600) * 0.005)
 
 
 def test_every_signal_has_one_row_per_step_and_one_column_per_joint(standing):
@@ -93,6 +117,23 @@ def test_ground_carries_the_whole_weight_because_the_gantry_carries_none(standin
 
     assert standing.ground_force_z[last_second].mean() == pytest.approx(weight, rel=0.02)
     assert np.all(standing.gantry_force[:, 2] == 0.0)
+
+
+def test_feet_carry_the_whole_weight_while_standing(standing):
+    last_second = standing.t >= 2.0
+
+    assert standing.foot_force_z.shape == (600, 2)  # left, right
+    assert standing.foot_force_z[last_second].min() > 1.0  # N on each foot
+    np.testing.assert_allclose(
+        standing.foot_force_z.sum(axis=1), standing.ground_force_z, atol=1e-9
+    )
+    assert sr.off_foot_share(standing, 2.0, 3.0) == pytest.approx(0.0, abs=1e-9)
+
+
+def test_loaded_squat_ends_with_part_of_the_weight_on_the_shanks(squat, loaded_squat):
+    # +200 g: the duck sinks until the shanks rest on the floor (seen from about 7 s)
+    assert sr.off_foot_share(squat, 2.0, 4.0) == pytest.approx(0.0, abs=1e-9)
+    assert sr.off_foot_share(loaded_squat, 8.0, 10.0) > 0.02
 
 
 def test_copper_heat_is_i_squared_r_of_the_recorded_motor_torque(squat):
