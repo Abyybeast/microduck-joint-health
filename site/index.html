@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Microduck joint health: replay</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="vendor/figure.css">
+<link rel="stylesheet" href="replay.css">
+</head>
+<body>
+<div id="fig">
+  <div id="title">
+    <b>Microduck joint health: replay</b>
+    <em id="simlabel">Simulation. Thermal parameters are assumed, not measured.</em>
+  </div>
+  <div id="replay" class="tabpage">
+    <div id="toolbar">
+      <label>Run <select id="run" aria-label="Run"></select></label>
+      <label>Colour by <select id="detector" aria-label="Detector that colours the duck">
+        <option value="residual">Residual</option><option value="symmetry">Symmetry</option><option value="baseline">Baseline (60 degC)</option>
+      </select></label>
+      <span class="sep"></span>
+      <button id="play" title="Play / pause (Space)">Play</button>
+      <label>Speed <select id="speed" aria-label="Playback speed">
+        <option value="10">10x</option><option value="30" selected>30x</option><option value="60">60x</option><option value="1">1x</option>
+      </select></label>
+      <input id="time" type="range" min="0" max="900" step="1" value="900" aria-label="Time">
+      <span id="clock" class="clock">t = 900 s</span>
+    </div>
+    <div id="main">
+      <div id="left">
+        <div id="duck" class="box"><canvas></canvas></div>
+        <div id="readout" class="box"></div>
+      </div>
+      <div id="plots" class="box"><canvas></canvas></div>
+      <div id="right">
+        <div id="info" class="box"></div>
+        <div id="log" class="box"><div class="boxtitle">Alarm log <small id="logcount"></small></div><ol class="events" id="alarms"></ol></div>
+      </div>
+    </div>
+  </div>
+  <div id="status">Loading runs…</div>
+</div>
+<script src="vendor/plot.js"></script>
+<script src="replay.js"></script>
+</body>
+</html>

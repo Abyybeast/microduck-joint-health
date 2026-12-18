@@ -1,0 +1,45 @@
+/* replay.css: what the replay page adds to the shared MATLAB figure look (vendor/figure.css). */
+#title em { font-style: normal; color: var(--bad); font-weight: 600; white-space: nowrap; }
+#toolbar input[type=range] { flex: 1 1 160px; min-width: 120px; }
+.clock { font-variant-numeric: tabular-nums; min-width: 96px; }
+
+#main { grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.5fr) minmax(250px, 0.75fr); }
+#left, #right { display: grid; gap: 6px; min-height: 0; }
+#left { grid-template-rows: minmax(260px, 1.25fr) minmax(0, 1fr); }
+#right { grid-template-rows: auto minmax(0, 1fr); }
+#readout, #info { padding: 6px 8px; overflow: auto; }
+#log { display: flex; flex-direction: column; }
+#log ol.events { max-height: none; flex: 1 1 auto; overflow: auto; }
+.boxtitle { font-weight: 600; padding: 4px 8px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.boxtitle small { font-weight: 400; color: var(--muted); }
+#readout h3, #info h3 { margin: 0 0 4px; font-size: 12px; }
+table.det { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
+table.det th, table.det td { border-top: 1px solid #ececec; padding: 2px 3px; text-align: left; }
+table.det th { font-weight: 600; color: var(--muted); }
+table.det td.num { text-align: right; }
+table.det td.off { color: var(--muted); font-style: italic; }
+table.det tr.alarm td { background: #fdecec; color: var(--bad); }
+.behind { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+.behind b { color: var(--ink); font-weight: 600; }
+ol.events li { cursor: pointer; }
+ol.events li .tag { float: right; font-size: 10.5px; color: var(--muted); }
+ol.events li.fa .tag { color: var(--bad); }
+ol.events li.future { display: none; }
+.truth { color: var(--muted); }
+
+@media (max-width: 1280px) and (min-width: 701px) {
+  #main { grid-template-columns: minmax(250px, 0.9fr) minmax(0, 1.6fr); grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr); }
+  #left { grid-row: 1 / -1; }
+  #plots { grid-column: 2; grid-row: 1; }
+  #right { grid-column: 2; grid-row: 2; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  #title em { white-space: normal; }
+  #left, #right { display: flex; flex-direction: column; }
+  #duck { height: 300px; order: 1; }
+  #readout { order: 2; }
+  #plots { height: 560px; order: 3; }
+  #right { order: 4; }
+  #log { max-height: 420px; }
+  #toolbar input[type=range] { flex-basis: 100%; }
+}
