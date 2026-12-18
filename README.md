@@ -3,16 +3,22 @@
 Condition monitoring for the 15 servos of the [Microduck](https://github.com/pollen-robotics/microduck)
 robot: find the joint that is in trouble, say why, and estimate the time left before it overheats.
 
-**Status: milestone M0 of [PLAN.md](PLAN.md). Simulation only.** No detector exists yet, the thermal
+**Status: milestone M1 of [PLAN.md](PLAN.md). Simulation only.** No detector exists yet, the thermal
 model is not written, and nothing here has been compared with a real robot.
 
 ## What exists
 
 - `src/joint_health/motor.py`: phase current, supply current and winding heat of the servo motor.
 - `src/joint_health/sim_runner.py`: a headless run of the upstream robot model with the BAM servo
-  models, a virtual gantry that keeps the trunk upright without carrying weight, and an open-loop squat.
-- `joint-health run`: one run from the command line.
+  models, in one of two modes: open loop on a virtual gantry that keeps the trunk upright without
+  carrying weight (standing or a squat), or driven by an upstream ONNX policy with no gantry. Either
+  mode can add upstream's BAM command delay, drawn from a seed.
+- `src/joint_health/policies.py`: downloads a policy of the pinned upstream set and checks its sha256.
+- `src/joint_health/gait.py`: heading, turn rate, speed along the heading, travel and falls.
+- `joint-health run` and `joint-health fetch-policy`: one run, and the policy download, from the
+  command line.
 - `scripts/gate0_reproduce.py`: reproduces the standing and squat probe of PLAN.md section 3.
+- `scripts/gate1_walking.py`: records standing, walking, turning and the squat on several seeds.
 
 ## GATE 0 result
 
@@ -38,6 +44,44 @@ Three things in that report limit what the numbers mean:
 `scripts/check_bam_friction_ids.py` records a side finding about the upstream BAM controller
 ([results/gate0/bam_friction_ids.json](results/gate0/bam_friction_ids.json)).
 
+## GATE 1 result
+
+`scripts/gate1_walking.py` writes [results/gate1/report.md](results/gate1/report.md) and
+[results/gate1/gate1.png](results/gate1/gate1.png). The duck runs upstream's walking policy
+`velstand.onnx` (policy set v11) on `scene_backlash.xml` with no gantry, with the BAM command delay
+of training, on 5 seeds of 30 s each, measured from t = 5 s to 30 s.
+
+- Walking on a 0.3 m/s command, the duck moves at 0.158 m/s along its heading (0.157 to 0.159 over
+  the seeds) and covers 3.50 to 3.64 m in a straight line. No seed falls, the tilt stays below 5.8
+  degrees, and the feet carry all the vertical force.
+- The ten leg servos produce 2.95 W of copper heat walking against 0.84 W standing. The lowest
+  walking seed has 3.43 times the highest standing seed; the criterion, fixed before the batch, was
+  2 times. GATE 1 is a go: walking is the main scenario, and the squat fallback of PLAN.md is not
+  needed.
+- Turning in place on a 1.0 rad/s command gives 0.53 rad/s to the left and -0.52 rad/s to the right,
+  at 2.34 W and 2.31 W of leg heat.
+
+What limits these numbers:
+
+- Walking straight is not straight. With no turn command the duck turns left at 0.05 to 0.06 rad/s
+  on every seed, and the paths in the figure bend to the left.
+- The healthy legs are not symmetric under this policy. Standing, the right knee has 0.450 W of
+  copper heat and the left 0.233 W, a left/right ratio of 0.52, while the feet carry 4.07 N and
+  3.98 N and the two knee angles differ by 0.03 rad. The policy sets the right knee target to
+  -0.234 rad and the left to -0.132 rad (right side mirrored), so the right knee motor pushes with
+  0.149 N m against 0.107 N m. With equal foot loads, that extra torque carries no weight: the legs
+  squeeze against each other. The ratio is 0.82 walking, 0.65 turning left and 0.79 turning right.
+  A healthy duck standing under this policy (0.52) looks like the GATE 0 squat with five times the
+  friction on the left knee (0.56). A detector therefore cannot judge a joint against its mirror
+  twin; it needs a healthy baseline per joint and per scenario.
+- The squat is still the stalling squat of GATE 0. The knees stop following at t = 7 s (on one seed
+  the left knee at 11 s), and over the window they move 0.021 rad per cycle against 0.4 rad
+  commanded. The squat rows describe a held, sinking crouch on the gantry. The command delay barely
+  changes it: 0.965 W on the left knee with the delay, 0.966 W without.
+- One policy and one servo model. The runs use the production servo mix (metal gears on the hip
+  pitches, knees and neck pitch), upstream's default. The v11 manifest lists this policy as trained
+  on plastic gears (`"servos": "xl330"`).
+
 ## Setup
 
 The upstream sources stay outside this repository, pinned to fixed commits. Python 3.12 and
@@ -52,6 +96,9 @@ git -C ../upstream/microduck_rl checkout 5cb94acc14fdaeca0e0e2b20e076b18761db0aa
 uv venv --python 3.12
 uv pip install -e ".[sim,dev]"
 uv pip install --no-deps "better-actuator-models @ git+https://github.com/Rhoban/bam.git@7aa9bb8c2d6d926fb60972e3de121893a3d7d6ec"
+
+# 3. the walking policy, into cache/ (checked against its sha256, never committed)
+uv run --no-sync joint-health fetch-policy
 ```
 
 Set `MICRODUCK_RL_DIR` if the clone lives somewhere else. On Windows the runner works natively:
@@ -61,10 +108,15 @@ for its keyboard reader.
 ## Run
 
 ```sh
-uv run --no-sync pytest                              # tests (the simulation tests need step 1 and 2)
+uv run --no-sync pytest                              # tests (the simulation tests need steps 1 to 3)
 uv run --no-sync python scripts/gate0_reproduce.py   # GATE 0 report
+uv run --no-sync python scripts/gate1_walking.py     # GATE 1 report, about a minute
 uv run --no-sync joint-health run --squat --friction left_knee=3 --out runs/worn.npz
+uv run --no-sync joint-health run --policy --vx 0.3 --duration 20 --seed 1 --out runs/walk.npz
 ```
+
+`--policy` without a file uses the pinned `velstand.onnx`. With a policy the command delay is on
+unless `--no-command-delay` is given; `--vx`, `--vy` and `--wz` are the walking command.
 
 Raw runs go to `runs/` as compressed `.npz` files and are not kept in Git. `results/` holds the
 small summaries that the scripts write.
@@ -74,4 +126,6 @@ small summaries that the scripts write.
 This project is Apache-2.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). It loads
 `pollen-robotics/microduck_rl` (Apache-2.0 code and MJCF) and `Rhoban/bam` (Apache-2.0) at run time
 and copies neither. The STL meshes of `microduck_rl` are CC BY-NC-SA 4.0 and are not redistributed
-here. This is an independent project, not affiliated with Pollen Robotics.
+here. The policy files of `pollen-robotics/microduck-policies` are downloaded at setup into
+`cache/` and not redistributed; their licence has not been checked. This is an independent project,
+not affiliated with Pollen Robotics.

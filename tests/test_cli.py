@@ -1,8 +1,10 @@
-"""Command line: ``joint-health run``."""
+"""Command line: ``joint-health run`` and ``joint-health fetch-policy``."""
+
+from pathlib import Path
 
 import pytest
 
-from joint_health import cli
+from joint_health import cli, policies
 from joint_health import sim_runner as sr
 
 
@@ -51,6 +53,48 @@ def test_run_refuses_an_averaging_window_that_starts_after_the_run_ends(monkeypa
         cli.main(["run", "--duration", "1"])  # --mean-from defaults to 2 s
 
     assert "--mean-from" in capsys.readouterr().err
+
+
+def test_run_with_a_policy_file_walks_with_the_command_delay_on():
+    args = cli.parse_args(["run", "--policy", "my.onnx", "--vx", "0.3", "--wz", "-0.5", "--seed", "2"])
+
+    assert cli.scenario_from_args(args) == sr.Scenario(
+        name="policy", policy="my.onnx", command=(0.3, 0.0, -0.5), command_delay=True, seed=2,
+    )
+
+
+def test_run_with_a_bare_policy_flag_uses_the_pinned_velstand():
+    scenario = cli.scenario_from_args(cli.parse_args(["run", "--policy"]))
+
+    assert scenario.policy == str(policies.policy_path("velstand.onnx"))
+
+
+def test_run_with_a_policy_can_leave_the_command_delay_out():
+    args = cli.parse_args(["run", "--policy", "my.onnx", "--no-command-delay"])
+
+    assert cli.scenario_from_args(args).command_delay is False
+
+
+def test_run_refuses_a_policy_and_the_open_loop_squat_together(capsys):
+    with pytest.raises(SystemExit):
+        cli.parse_args(["run", "--policy", "my.onnx", "--squat"])
+
+    assert "--squat" in capsys.readouterr().err
+
+
+def test_run_refuses_a_walking_command_without_a_policy(capsys):
+    with pytest.raises(SystemExit):
+        cli.parse_args(["run", "--vx", "0.3"])
+
+    assert "--policy" in capsys.readouterr().err
+
+
+def test_fetch_policy_prints_where_the_policy_is(monkeypatch, capsys):
+    monkeypatch.setattr(policies, "fetch", lambda file: Path("cache") / file)
+
+    assert cli.main(["fetch-policy"]) == 0
+
+    assert capsys.readouterr().out.strip() == str(Path("cache") / "velstand.onnx")
 
 
 @pytest.mark.sim

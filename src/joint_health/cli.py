@@ -1,14 +1,14 @@
 """Command line entry point: ``joint-health``.
 
-Only ``run`` exists so far. ``inject``, ``evaluate`` and ``export`` come with
-the later milestones of PLAN.md.
+``run`` and ``fetch-policy`` exist so far. ``inject``, ``evaluate`` and
+``export`` come with the later milestones of PLAN.md.
 """
 
 from __future__ import annotations
 
 import argparse
 
-from . import evaluate
+from . import evaluate, policies
 from . import sim_runner as sr
 
 _DEFAULTS = sr.Scenario(name="")
@@ -30,9 +30,28 @@ def parse_args(argv=None) -> argparse.Namespace:
         description="Simulated joint health monitoring for the Microduck robot.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    run = commands.add_parser("run", help="simulate one headless run on the virtual gantry")
-    run.add_argument("--name", help="scenario name (default: standing or squat)")
+    fetch = commands.add_parser(
+        "fetch-policy", help="download a policy of the pinned upstream set into cache/"
+    )
+    fetch.add_argument("--file", default="velstand.onnx",
+                       help="file of the set (default: %(default)s)")
+    run = commands.add_parser(
+        "run", help="simulate one headless run, on the virtual gantry or driven by a policy"
+    )
+    run.add_argument("--name", help="scenario name (default: standing, squat or policy)")
     run.add_argument("--squat", action="store_true", help="1 Hz open-loop squat instead of standing")
+    run.add_argument("--policy", nargs="?", const=str(policies.policy_path("velstand.onnx")),
+                     metavar="ONNX",
+                     help="drive the joints with an ONNX policy instead of the gantry; "
+                          "without a file, the pinned velstand.onnx (see fetch-policy)")
+    run.add_argument("--vx", type=float, metavar="M/S", help="forward speed command (policy only)")
+    run.add_argument("--vy", type=float, metavar="M/S", help="sideways speed command (policy only)")
+    run.add_argument("--wz", type=float, metavar="RAD/S", help="turn rate command (policy only)")
+    run.add_argument("--command-delay", action=argparse.BooleanOptionalAction,
+                     help="upstream BAM command delay of 3 to 6 physics steps "
+                          "(default: on with a policy, off without)")
+    run.add_argument("--seed", type=int, default=_DEFAULTS.seed,
+                     help="seed of the command delay draws (default: %(default)s)")
     run.add_argument("--duration", type=float, default=_DEFAULTS.duration_s, metavar="S",
                      help="simulated time in seconds (default: %(default)s)")
     run.add_argument("--friction", type=_friction, action="append", default=[],
@@ -48,22 +67,33 @@ def parse_args(argv=None) -> argparse.Namespace:
                      help="start of the averaging window in seconds (default: %(default)s)")
     run.add_argument("--out", metavar="FILE", help="write the run as a compressed .npz file")
     args = parser.parse_args(argv)
-    if args.command == "run" and not args.mean_from < args.duration:
-        # refused here, before the run, so that a finished run is never thrown away
+    if args.command != "run":
+        return args
+    # refused here, before the run, so that a finished run is never thrown away
+    if not args.mean_from < args.duration:
         run.error(f"--mean-from ({args.mean_from:g} s) must be before the end of the run "
                   f"(--duration {args.duration:g} s)")
+    if args.policy and args.squat:
+        run.error("--squat is the open-loop squat on the gantry; it cannot run with --policy")
+    if not args.policy and any(v is not None for v in (args.vx, args.vy, args.wz)):
+        run.error("--vx, --vy and --wz are commands for a policy: add --policy")
     return args
 
 
 def scenario_from_args(args: argparse.Namespace) -> sr.Scenario:
+    policy = bool(args.policy)
     return sr.Scenario(
-        name=args.name or ("squat" if args.squat else "standing"),
+        name=args.name or ("squat" if args.squat else "policy" if policy else "standing"),
         duration_s=args.duration,
         squat=args.squat,
         friction_scale=dict(args.friction),
         trunk_extra_mass_kg=args.extra_mass_g / 1000.0,
         vin=args.vin,
         vin_drop_gain=args.vin_drop_gain,
+        policy=args.policy,
+        command=tuple(float(v or 0.0) for v in (args.vx, args.vy, args.wz)),
+        command_delay=policy if args.command_delay is None else args.command_delay,
+        seed=args.seed,
     )
 
 
@@ -82,9 +112,14 @@ def _run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _fetch_policy(args: argparse.Namespace) -> int:
+    print(policies.fetch(args.file))
+    return 0
+
+
 def main(argv=None) -> int:
     args = parse_args(argv)
-    return {"run": _run}[args.command](args)
+    return {"run": _run, "fetch-policy": _fetch_policy}[args.command](args)
 
 
 if __name__ == "__main__":

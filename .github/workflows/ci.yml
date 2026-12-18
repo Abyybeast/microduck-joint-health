@@ -36,11 +36,17 @@ jobs:
           git -C "$MICRODUCK_RL_DIR" fetch -q --depth 1 https://github.com/pollen-robotics/microduck_rl.git "$MICRODUCK_RL_COMMIT"
           git -C "$MICRODUCK_RL_DIR" checkout -q FETCH_HEAD
 
+      - name: Download the pinned walking policy (checked against its sha256, never committed)
+        run: uv run --no-sync joint-health fetch-policy
+
       - name: Check that the simulation tests cannot be skipped
-        run: uv run --no-sync python -c "import mujoco, bam; from joint_health import sim_runner; print(sim_runner.upstream_dir())"
+        run: uv run --no-sync python -c "import mujoco, bam, onnxruntime; from joint_health import sim_runner; print(sim_runner.upstream_dir())"
 
       - name: Tests
         run: uv run --no-sync pytest
 
       - name: GATE 0 reproduction
         run: uv run --no-sync python scripts/gate0_reproduce.py
+
+      - name: GATE 1 walking data
+        run: uv run --no-sync python scripts/gate1_walking.py

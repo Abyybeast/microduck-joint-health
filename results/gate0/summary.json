@@ -15,15 +15,22 @@
     "microduck_rl_commit": "5cb94acc14fdaeca0e0e2b20e076b18761db0aaf",
     "scene": "src/mjlab_microduck/robot/microduck/scene_backlash.xml",
     "bam_model": "m6",
+    "servo_overrides": [
+      [
+        "(left|right)_hip_pitch|(left|right)_knee|neck_pitch",
+        "xl330m288t-MG"
+      ]
+    ],
     "kp_fw": 200.0,
     "vin_min": 6.0,
-    "command_delay": "none",
+    "command_delay": null,
     "gantry": {
       "kp": 60.0,
       "kd": 6.0,
       "tilt_kp": 2.0,
       "tilt_kd": 0.05
-    }
+    },
+    "policy": null
   },
   "cases": [
     {

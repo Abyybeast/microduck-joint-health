@@ -1,0 +1,1442 @@
+{
+  "gate": "GATE 1",
+  "criteria": {
+    "travels_forward": "every walking seed: never tilts past 60 deg, at most 5% of the vertical floor force off the feet, speed along the heading >= 0.05 m/s, straight-line travel >= 1.0 m over the window",
+    "loads_legs_more": "leg copper heat of the lowest walking seed >= 2 x that of the highest standing seed"
+  },
+  "pass": true,
+  "verdict": {
+    "travels_forward": true,
+    "travel_checks": [
+      {
+        "seed": 0,
+        "upright": true,
+        "on_feet": true,
+        "forward_speed": true,
+        "net_travel": true
+      },
+      {
+        "seed": 1,
+        "upright": true,
+        "on_feet": true,
+        "forward_speed": true,
+        "net_travel": true
+      },
+      {
+        "seed": 2,
+        "upright": true,
+        "on_feet": true,
+        "forward_speed": true,
+        "net_travel": true
+      },
+      {
+        "seed": 3,
+        "upright": true,
+        "on_feet": true,
+        "forward_speed": true,
+        "net_travel": true
+      },
+      {
+        "seed": 4,
+        "upright": true,
+        "on_feet": true,
+        "forward_speed": true,
+        "net_travel": true
+      }
+    ],
+    "loads_legs_more": true,
+    "lowest_walking_leg_copper_w": 2.925081484673409,
+    "highest_standing_leg_copper_w": 0.8525527530300837,
+    "load_ratio": 3.430968317534942,
+    "pass": true
+  },
+  "heat_definition": "copper loss only: (motor torque / kt)^2 * R, mean over the window",
+  "duration_s": 30.0,
+  "window_s": [
+    5.0,
+    30.0
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "commands": {
+    "stand": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "walk": [
+      0.3,
+      0.0,
+      0.0
+    ],
+    "turn_left": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "turn_right": [
+      0.0,
+      0.0,
+      -1.0
+    ]
+  },
+  "versions": {
+    "policy_run": {
+      "mujoco": "4.2.0",
+      "numpy": "2.5.5",
+      "bam": "1.0.1",
+      "microduck_rl_commit": "5cb94acc14fdaeca0e0e2b20e076b18761db0aaf",
+      "scene": "src/mjlab_microduck/robot/microduck/scene_backlash.xml",
+      "bam_model": "m6",
+      "servo_overrides": [
+        [
+          "(left|right)_hip_pitch|(left|right)_knee|neck_pitch",
+          "xl330m288t-MG"
+        ]
+      ],
+      "kp_fw": 200.0,
+      "vin_min": 6.0,
+      "command_delay": {
+        "min_steps": 3,
+        "max_steps": 6,
+        "seed": 0
+      },
+      "gantry": null,
+      "policy": {
+        "file": "velstand.onnx",
+        "sha256": "ce894d30b3343036d499bfac1102bdaa58d59a21c1b58401ecb70fb6a2f63e0a",
+        "obs_len": 61,
+        "action_len": 14,
+        "command_len": 13,
+        "mouth_target_rad": -0.0872664626
+      }
+    },
+    "squat_run": {
+      "mujoco": "4.2.0",
+      "numpy": "2.5.5",
+      "bam": "1.0.1",
+      "microduck_rl_commit": "5cb94acc14fdaeca0e0e2b20e076b18761db0aaf",
+      "scene": "src/mjlab_microduck/robot/microduck/scene_backlash.xml",
+      "bam_model": "m6",
+      "servo_overrides": [
+        [
+          "(left|right)_hip_pitch|(left|right)_knee|neck_pitch",
+          "xl330m288t-MG"
+        ]
+      ],
+      "kp_fw": 200.0,
+      "vin_min": 6.0,
+      "command_delay": {
+        "min_steps": 3,
+        "max_steps": 6,
+        "seed": 0
+      },
+      "gantry": {
+        "kp": 60.0,
+        "kd": 6.0,
+        "tilt_kp": 2.0,
+        "tilt_kd": 0.05
+      },
+      "policy": null
+    }
+  },
+  "aggregates": {
+    "stand": {
+      "leg_copper_w": {
+        "mean": 0.8378654403869478,
+        "min": 0.8177342553672919,
+        "max": 0.8525527530300837
+      },
+      "leg_friction_w": {
+        "mean": 8.275431862303108e-05,
+        "min": 7.696497485725657e-05,
+        "max": 8.802511596048648e-05
+      },
+      "left_knee_copper_w": {
+        "mean": 0.23311195049503305,
+        "min": 0.2223698023877901,
+        "max": 0.2426108635436952
+      },
+      "right_knee_copper_w": {
+        "mean": 0.4496697904777519,
+        "min": 0.4381907993257075,
+        "max": 0.45954396181368684
+      },
+      "knee_ratio": {
+        "mean": 0.5183333927483106,
+        "min": 0.49842823671750636,
+        "max": 0.5356680328336247
+      },
+      "tilt_max_deg": {
+        "mean": 3.0132777465510223,
+        "min": 2.9224860146535545,
+        "max": 3.1373103141036416
+      },
+      "trunk_height_mean_m": {
+        "mean": 0.1152637117121976,
+        "min": 0.11524054052136926,
+        "max": 0.11529940070502648
+      },
+      "ground_force_over_weight": {
+        "mean": 1.0000000055227187,
+        "min": 0.9999999451330598,
+        "max": 1.000000049538094
+      },
+      "off_foot_share": {
+        "mean": 4.4408920985006264e-17,
+        "min": 0.0,
+        "max": 2.220446049250313e-16
+      },
+      "forward_speed_mps": {
+        "mean": -1.5428558125787887e-06,
+        "min": -4.421893775657064e-06,
+        "max": 1.8717356168036505e-06
+      },
+      "net_travel_m": {
+        "mean": 0.00041411945156222957,
+        "min": 0.0003811544810260533,
+        "max": 0.0004435933744642254
+      },
+      "yaw_rate_radps": {
+        "mean": 0.0004988853584690426,
+        "min": 0.00045231748277262156,
+        "max": 0.0005465827453942914
+      }
+    },
+    "walk": {
+      "leg_copper_w": {
+        "mean": 2.953497061871899,
+        "min": 2.925081484673409,
+        "max": 2.9858395071361405
+      },
+      "leg_friction_w": {
+        "mean": 0.7109107080005368,
+        "min": 0.706761558479849,
+        "max": 0.715949214921394
+      },
+      "left_knee_copper_w": {
+        "mean": 0.7467127327739378,
+        "min": 0.7425755455940066,
+        "max": 0.7550258704409047
+      },
+      "right_knee_copper_w": {
+        "mean": 0.909408234661298,
+        "min": 0.8978863374299717,
+        "max": 0.9256875825562356
+      },
+      "knee_ratio": {
+        "mean": 0.8212336808881687,
+        "min": 0.8061207118234993,
+        "max": 0.8408924815606641
+      },
+      "tilt_max_deg": {
+        "mean": 5.170789384941971,
+        "min": 4.700043177492377,
+        "max": 5.836915266663431
+      },
+      "trunk_height_mean_m": {
+        "mean": 0.11574584588259292,
+        "min": 0.11571161700959315,
+        "max": 0.11578508783456613
+      },
+      "ground_force_over_weight": {
+        "mean": 0.999925291253291,
+        "min": 0.999384795262117,
+        "max": 1.0006010601057156
+      },
+      "off_foot_share": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "forward_speed_mps": {
+        "mean": 0.15786177614493652,
+        "min": 0.15693423209350546,
+        "max": 0.15860805528896918
+      },
+      "net_travel_m": {
+        "mean": 3.570450520738318,
+        "min": 3.4991869373983264,
+        "max": 3.635068557183411
+      },
+      "yaw_rate_radps": {
+        "mean": 0.05692847061940538,
+        "min": 0.05067927217085309,
+        "max": 0.06404692482206183
+      }
+    },
+    "turn_left": {
+      "leg_copper_w": {
+        "mean": 2.3390872135287024,
+        "min": 2.322200810393984,
+        "max": 2.3519290327321136
+      },
+      "leg_friction_w": {
+        "mean": 0.49363674850348094,
+        "min": 0.491133335680453,
+        "max": 0.49723448457828906
+      },
+      "left_knee_copper_w": {
+        "mean": 0.5856720804177687,
+        "min": 0.5820003845820897,
+        "max": 0.5884714070452053
+      },
+      "right_knee_copper_w": {
+        "mean": 0.9065161148225134,
+        "min": 0.9047086951618827,
+        "max": 0.9080993632583244
+      },
+      "knee_ratio": {
+        "mean": 0.6460716577380612,
+        "min": 0.640899452339479,
+        "max": 0.6493081121422282
+      },
+      "tilt_max_deg": {
+        "mean": 3.7549594185002277,
+        "min": 3.64324472533271,
+        "max": 3.9432094929011274
+      },
+      "trunk_height_mean_m": {
+        "mean": 0.11767009742224646,
+        "min": 0.11759182837660041,
+        "max": 0.11773076106202425
+      },
+      "ground_force_over_weight": {
+        "mean": 0.9997548316627031,
+        "min": 0.9995282135438546,
+        "max": 1.000257710654726
+      },
+      "off_foot_share": {
+        "mean": 8.881784197001253e-17,
+        "min": 0.0,
+        "max": 2.220446049250313e-16
+      },
+      "forward_speed_mps": {
+        "mean": 0.043570588550643406,
+        "min": 0.04274604139332135,
+        "max": 0.04403679248797112
+      },
+      "net_travel_m": {
+        "mean": 0.06427263557164326,
+        "min": 0.0443160628984902,
+        "max": 0.07424146560960192
+      },
+      "yaw_rate_radps": {
+        "mean": 0.5346209791268325,
+        "min": 0.5289529581362165,
+        "max": 0.546539511170511
+      }
+    },
+    "turn_right": {
+      "leg_copper_w": {
+        "mean": 2.3061824233640045,
+        "min": 2.289446367142443,
+        "max": 2.338483927128453
+      },
+      "leg_friction_w": {
+        "mean": 0.5220455798420502,
+        "min": 0.5187650174211978,
+        "max": 0.524865273036198
+      },
+      "left_knee_copper_w": {
+        "mean": 0.6213250883226893,
+        "min": 0.615186595060139,
+        "max": 0.6257007549269272
+      },
+      "right_knee_copper_w": {
+        "mean": 0.7852759048134375,
+        "min": 0.7752103374660104,
+        "max": 0.7950262750076577
+      },
+      "knee_ratio": {
+        "mean": 0.7913057551455353,
+        "min": 0.7802531643679796,
+        "max": 0.8048595827229262
+      },
+      "tilt_max_deg": {
+        "mean": 4.547536514898163,
+        "min": 4.357559873303115,
+        "max": 4.720494418034096
+      },
+      "trunk_height_mean_m": {
+        "mean": 0.11698813297165793,
+        "min": 0.11692671475305443,
+        "max": 0.11705165212701336
+      },
+      "ground_force_over_weight": {
+        "mean": 1.0002347806225276,
+        "min": 0.9996814613562786,
+        "max": 1.0005321064127184
+      },
+      "off_foot_share": {
+        "mean": 4.4408920985006264e-17,
+        "min": 0.0,
+        "max": 2.220446049250313e-16
+      },
+      "forward_speed_mps": {
+        "mean": 0.04536181599684904,
+        "min": 0.04473214566664975,
+        "max": 0.04598482256175223
+      },
+      "net_travel_m": {
+        "mean": 0.029954084480807087,
+        "min": 0.01872271262088774,
+        "max": 0.03915946491421454
+      },
+      "yaw_rate_radps": {
+        "mean": -0.5191044650599835,
+        "min": -0.5266267391688403,
+        "max": -0.5142018568646696
+      }
+    },
+    "squat": {
+      "leg_copper_w": {
+        "mean": 2.8471835263856535,
+        "min": 2.8403130232618676,
+        "max": 2.857044760560021
+      },
+      "leg_friction_w": {
+        "mean": 0.014816430529187463,
+        "min": 0.014781099045854108,
+        "max": 0.014852722639231071
+      },
+      "left_knee_copper_w": {
+        "mean": 0.964808598664243,
+        "min": 0.962617502916612,
+        "max": 0.9678283825690948
+      },
+      "right_knee_copper_w": {
+        "mean": 0.9464837076855096,
+        "min": 0.9450454670092373,
+        "max": 0.9489531648550741
+      },
+      "knee_ratio": {
+        "mean": 1.019360239793179,
+        "min": 1.018593852381499,
+        "max": 1.021178667714834
+      },
+      "tilt_max_deg": {
+        "mean": 16.61136571314543,
+        "min": 16.602577343809624,
+        "max": 16.626777930536488
+      },
+      "trunk_height_mean_m": {
+        "mean": 0.08470991576338127,
+        "min": 0.08459412076431659,
+        "max": 0.08477668500804168
+      },
+      "ground_force_over_weight": {
+        "mean": 0.9999855899311024,
+        "min": 0.9999852840429587,
+        "max": 0.9999861714849401
+      },
+      "off_foot_share": {
+        "mean": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "left_knee_cycle_travel_rad": {
+        "mean": 0.021432869067110026,
+        "min": 0.021321435285887452,
+        "max": 0.02155173485854491
+      },
+      "right_knee_cycle_travel_rad": {
+        "mean": 0.022094371361730803,
+        "min": 0.022001685388150786,
+        "max": 0.02218390018723189
+      }
+    }
+  },
+  "copper_w_by_joint": {
+    "stand": {
+      "left_hip_yaw": {
+        "mean": 0.001139403334907762,
+        "min": 0.0010735160390822748,
+        "max": 0.001253820297037284
+      },
+      "left_hip_roll": {
+        "mean": 0.021169743805547748,
+        "min": 0.02037465302252892,
+        "max": 0.021737632440428565
+      },
+      "left_hip_pitch": {
+        "mean": 0.012588455043925858,
+        "min": 0.012135992631432167,
+        "max": 0.013128048781142326
+      },
+      "left_knee": {
+        "mean": 0.23311195049503305,
+        "min": 0.2223698023877901,
+        "max": 0.2426108635436952
+      },
+      "left_ankle": {
+        "mean": 0.005566736773383058,
+        "min": 0.00544924851397779,
+        "max": 0.005736160069549141
+      },
+      "neck_pitch": {
+        "mean": 0.034785816195540206,
+        "min": 0.033062875604621414,
+        "max": 0.03693790991218284
+      },
+      "head_pitch": {
+        "mean": 0.04411915947932367,
+        "min": 0.0431395717485337,
+        "max": 0.046630445828068946
+      },
+      "head_yaw": {
+        "mean": 0.0006982083092954116,
+        "min": 0.0005942672846552061,
+        "max": 0.0007997318932579811
+      },
+      "head_roll": {
+        "mean": 0.00029578186195949115,
+        "min": 0.00012956899645302845,
+        "max": 0.000462505159628222
+      },
+      "mouth": {
+        "mean": 5.171177762054108e-05,
+        "min": 5.11515514146198e-05,
+        "max": 5.23351165753187e-05
+      },
+      "right_hip_yaw": {
+        "mean": 0.0010102218668482973,
+        "min": 0.000961346243874667,
+        "max": 0.0010704573718253545
+      },
+      "right_hip_roll": {
+        "mean": 0.019984828626486692,
+        "min": 0.01958178142120939,
+        "max": 0.020572018997875047
+      },
+      "right_hip_pitch": {
+        "mean": 0.0638186835655317,
+        "min": 0.06031649135645212,
+        "max": 0.06643679669616698
+      },
+      "right_knee": {
+        "mean": 0.4496697904777519,
+        "min": 0.4381907993257075,
+        "max": 0.45954396181368684
+      },
+      "right_ankle": {
+        "mean": 0.02980562639753163,
+        "min": 0.0275471698698782,
+        "max": 0.03211091233383475
+      }
+    },
+    "walk": {
+      "left_hip_yaw": {
+        "mean": 0.021188384853870024,
+        "min": 0.020706458138992183,
+        "max": 0.022222995201375797
+      },
+      "left_hip_roll": {
+        "mean": 0.21044501200058674,
+        "min": 0.20589172644781348,
+        "max": 0.21595702532280855
+      },
+      "left_hip_pitch": {
+        "mean": 0.20482921855863295,
+        "min": 0.20042827421940804,
+        "max": 0.2099579002218525
+      },
+      "left_knee": {
+        "mean": 0.7467127327739378,
+        "min": 0.7425755455940066,
+        "max": 0.7550258704409047
+      },
+      "left_ankle": {
+        "mean": 0.23857049084116397,
+        "min": 0.23666635523844426,
+        "max": 0.24310648844328797
+      },
+      "neck_pitch": {
+        "mean": 0.07025243277769787,
+        "min": 0.06856204192449619,
+        "max": 0.07189535029962321
+      },
+      "head_pitch": {
+        "mean": 0.06129842077146491,
+        "min": 0.059866069972471236,
+        "max": 0.06254151112300525
+      },
+      "head_yaw": {
+        "mean": 0.13592542017584022,
+        "min": 0.13474752959713324,
+        "max": 0.13715267093585007
+      },
+      "head_roll": {
+        "mean": 0.024937398342664424,
+        "min": 0.02444165885619403,
+        "max": 0.025544645268145955
+      },
+      "mouth": {
+        "mean": 0.000107305628758653,
+        "min": 0.00010602392733036754,
+        "max": 0.00010860641987970911
+      },
+      "right_hip_yaw": {
+        "mean": 0.0296819983092028,
+        "min": 0.02934473417355379,
+        "max": 0.0304682030465321
+      },
+      "right_hip_roll": {
+        "mean": 0.24637112479328604,
+        "min": 0.23897660938452223,
+        "max": 0.2502682669668714
+      },
+      "right_hip_pitch": {
+        "mean": 0.19271361752418142,
+        "min": 0.18693489743101183,
+        "max": 0.197910428210313
+      },
+      "right_knee": {
+        "mean": 0.909408234661298,
+        "min": 0.8978863374299717,
+        "max": 0.9256875825562356
+      },
+      "right_ankle": {
+        "mean": 0.1535762475557397,
+        "min": 0.1522610794756612,
+        "max": 0.15468598138769526
+      }
+    },
+    "turn_left": {
+      "left_hip_yaw": {
+        "mean": 0.04833635244581821,
+        "min": 0.04789333299505945,
+        "max": 0.048829213014164964
+      },
+      "left_hip_roll": {
+        "mean": 0.13770417402389762,
+        "min": 0.13561460140371653,
+        "max": 0.13895435776281237
+      },
+      "left_hip_pitch": {
+        "mean": 0.09577198124167452,
+        "min": 0.09427257087983301,
+        "max": 0.0988363031453088
+      },
+      "left_knee": {
+        "mean": 0.5856720804177687,
+        "min": 0.5820003845820897,
+        "max": 0.5884714070452053
+      },
+      "left_ankle": {
+        "mean": 0.03107064281864299,
+        "min": 0.02945494381320488,
+        "max": 0.033983913324800254
+      },
+      "neck_pitch": {
+        "mean": 0.06978871318047987,
+        "min": 0.06702934476356251,
+        "max": 0.07177675235956633
+      },
+      "head_pitch": {
+        "mean": 0.06900135476907583,
+        "min": 0.06736568503641541,
+        "max": 0.07041718491029678
+      },
+      "head_yaw": {
+        "mean": 0.06558819399991582,
+        "min": 0.06369593043684299,
+        "max": 0.0684738813946223
+      },
+      "head_roll": {
+        "mean": 0.02251951573931338,
+        "min": 0.02182177143434169,
+        "max": 0.023327901620761017
+      },
+      "mouth": {
+        "mean": 9.671731138061262e-05,
+        "min": 9.257146283634345e-05,
+        "max": 0.00010192923806142877
+      },
+      "right_hip_yaw": {
+        "mean": 0.04262816303311976,
+        "min": 0.042112495487325916,
+        "max": 0.04319856875211313
+      },
+      "right_hip_roll": {
+        "mean": 0.2661914776614245,
+        "min": 0.2558047863627151,
+        "max": 0.2754333390102139
+      },
+      "right_hip_pitch": {
+        "mean": 0.14974467588874538,
+        "min": 0.14550956865573422,
+        "max": 0.15537249407254455
+      },
+      "right_knee": {
+        "mean": 0.9065161148225134,
+        "min": 0.9047086951618827,
+        "max": 0.9080993632583244
+      },
+      "right_ankle": {
+        "mean": 0.07545155117509716,
+        "min": 0.07433645036549147,
+        "max": 0.07618185451231249
+      }
+    },
+    "turn_right": {
+      "left_hip_yaw": {
+        "mean": 0.050924545731734425,
+        "min": 0.050097609375475076,
+        "max": 0.05165995170060196
+      },
+      "left_hip_roll": {
+        "mean": 0.24020594508176477,
+        "min": 0.23568133493384721,
+        "max": 0.24890024953387682
+      },
+      "left_hip_pitch": {
+        "mean": 0.08986035725498501,
+        "min": 0.08647347590632938,
+        "max": 0.09173886036515169
+      },
+      "left_knee": {
+        "mean": 0.6213250883226893,
+        "min": 0.615186595060139,
+        "max": 0.6257007549269272
+      },
+      "left_ankle": {
+        "mean": 0.06661463164201327,
+        "min": 0.06571018116776887,
+        "max": 0.06831510003362043
+      },
+      "neck_pitch": {
+        "mean": 0.06202662993512424,
+        "min": 0.06080252649156977,
+        "max": 0.06454235068782539
+      },
+      "head_pitch": {
+        "mean": 0.04979177130357887,
+        "min": 0.048108924495300465,
+        "max": 0.05134158445017055
+      },
+      "head_yaw": {
+        "mean": 0.02972446727943958,
+        "min": 0.028516949994746413,
+        "max": 0.030777428560596405
+      },
+      "head_roll": {
+        "mean": 0.026699950442242253,
+        "min": 0.026418976745072563,
+        "max": 0.027204245623320866
+      },
+      "mouth": {
+        "mean": 0.00011560840413869459,
+        "min": 0.00011292162263031349,
+        "max": 0.00011782403890784823
+      },
+      "right_hip_yaw": {
+        "mean": 0.03653413374095865,
+        "min": 0.035737869960869736,
+        "max": 0.03720390867475394
+      },
+      "right_hip_roll": {
+        "mean": 0.2683373548895513,
+        "min": 0.26376977920603284,
+        "max": 0.27981438501368605
+      },
+      "right_hip_pitch": {
+        "mean": 0.08892197816062439,
+        "min": 0.08664572315113366,
+        "max": 0.09113763120622054
+      },
+      "right_knee": {
+        "mean": 0.7852759048134375,
+        "min": 0.7752103374660104,
+        "max": 0.7950262750076577
+      },
+      "right_ankle": {
+        "mean": 0.058182483726245994,
+        "min": 0.05535059070132935,
+        "max": 0.06234323325321337
+      }
+    },
+    "squat": {
+      "left_hip_yaw": {
+        "mean": 0.0016810622479456617,
+        "min": 0.0016369116659722743,
+        "max": 0.0016955577004667006
+      },
+      "left_hip_roll": {
+        "mean": 0.03093528650459761,
+        "min": 0.030829358151476503,
+        "max": 0.031170944922296617
+      },
+      "left_hip_pitch": {
+        "mean": 0.3761189381806529,
+        "min": 0.37470522399143963,
+        "max": 0.3782806058456881
+      },
+      "left_knee": {
+        "mean": 0.964808598664243,
+        "min": 0.962617502916612,
+        "max": 0.9678283825690948
+      },
+      "left_ankle": {
+        "mean": 0.05384891371440396,
+        "min": 0.05369375559728827,
+        "max": 0.05411803351688427
+      },
+      "neck_pitch": {
+        "mean": 0.03466748139131019,
+        "min": 0.03457721693181225,
+        "max": 0.03489467638277418
+      },
+      "head_pitch": {
+        "mean": 0.009344805051509131,
+        "min": 0.009295062721646168,
+        "max": 0.009384006083287922
+      },
+      "head_yaw": {
+        "mean": 4.0701272219634236e-08,
+        "min": 2.2610403983178903e-08,
+        "max": 5.156051858580753e-08
+      },
+      "head_roll": {
+        "mean": 8.852711370328676e-07,
+        "min": 8.763521236922688e-07,
+        "max": 8.916906011754969e-07
+      },
+      "mouth": {
+        "mean": 5.5489230371418905e-05,
+        "min": 5.547476536752064e-05,
+        "max": 5.5506638670640185e-05
+      },
+      "right_hip_yaw": {
+        "mean": 0.0023304313503887085,
+        "min": 0.0021555053562707024,
+        "max": 0.0023899691643697375
+      },
+      "right_hip_roll": {
+        "mean": 0.042107420162535845,
+        "min": 0.04201849906033042,
+        "max": 0.04221251293436197
+      },
+      "right_hip_pitch": {
+        "mean": 0.3687690816777013,
+        "min": 0.36712384212893123,
+        "max": 0.37122540992404307
+      },
+      "right_knee": {
+        "mean": 0.9464837076855096,
+        "min": 0.9450454670092373,
+        "max": 0.9489531648550741
+      },
+      "right_ankle": {
+        "mean": 0.060100086197675054,
+        "min": 0.05994560432295551,
+        "max": 0.06053810942865384
+      }
+    }
+  },
+  "standing_symmetry": {
+    "left_foot_force_n": 4.06753986489054,
+    "right_foot_force_n": 3.983115159570967,
+    "left_vs_mirrored_right": [
+      {
+        "joint": "hip_yaw",
+        "q_l": 0.014673766185364196,
+        "q_r": -0.01991861360853469,
+        "target_l": 0.027965168738365177,
+        "target_r": -0.03213184104442597,
+        "torque_l": 0.00730560234779255,
+        "torque_r": -0.0067108129160864
+      },
+      {
+        "joint": "hip_roll",
+        "q_l": -0.0867981612779556,
+        "q_r": -0.08676957060944038,
+        "target_l": -0.14447095538139343,
+        "target_r": -0.14280263161182402,
+        "torque_l": -0.03173461712269849,
+        "torque_r": -0.030833138708696202
+      },
+      {
+        "joint": "hip_pitch",
+        "q_l": -0.43125630261670783,
+        "q_r": -0.4364467144389862,
+        "target_l": -0.38944685729503636,
+        "target_r": -0.34171812538146973,
+        "torque_l": 0.02472598498848822,
+        "torque_r": 0.05603965900793908
+      },
+      {
+        "joint": "knee",
+        "q_l": 0.04886946316612719,
+        "q_r": 0.017680417003820916,
+        "target_l": -0.13247177453041076,
+        "target_r": -0.23419342893838882,
+        "torque_l": -0.10725655287850293,
+        "torque_r": -0.14897192333167542
+      },
+      {
+        "joint": "ankle",
+        "q_l": 0.5015692297944276,
+        "q_r": 0.47729799819863017,
+        "target_l": 0.5310309902095796,
+        "target_r": 0.5456614072704316,
+        "torque_l": 0.016243977407186135,
+        "torque_r": 0.037648482941688606
+      }
+    ]
+  },
+  "squat_without_command_delay": {
+    "scenario": "squat_no_delay",
+    "seed": 0,
+    "forward_speed_mps": null,
+    "net_travel_m": null,
+    "yaw_rate_radps": null,
+    "fell": false,
+    "tilt_max_deg": 16.61339683660692,
+    "trunk_height_mean_m": 0.08466135619113946,
+    "ground_force_over_weight": 0.9999436480899347,
+    "off_foot_share": 0.0,
+    "leg_copper_w": 2.8520321960717694,
+    "leg_friction_w": 0.014783024784171523,
+    "left_knee_copper_w": 0.9660817574596574,
+    "right_knee_copper_w": 0.9479367581722837,
+    "knee_ratio": 1.0191415715562704,
+    "left_knee_cycle_travel_rad": 0.02143273232912457,
+    "right_knee_cycle_travel_rad": 0.022110463258530277,
+    "left_knee_stall_s": 7.0,
+    "right_knee_stall_s": 7.0
+  },
+  "stall_threshold_rad": 0.04000000000000001,
+  "runs": [
+    {
+      "scenario": "stand",
+      "seed": 0,
+      "forward_speed_mps": -4.421893775657064e-06,
+      "net_travel_m": 0.00043501664565424316,
+      "yaw_rate_radps": 0.00045231748277262156,
+      "fell": false,
+      "tilt_max_deg": 2.9718023257302546,
+      "trunk_height_mean_m": 0.11524054052136926,
+      "ground_force_over_weight": 0.9999999797388491,
+      "off_foot_share": 2.220446049250313e-16,
+      "leg_copper_w": 0.8440406759331668,
+      "leg_friction_w": 8.298630995489384e-05,
+      "left_knee_copper_w": 0.23956862436737128,
+      "right_knee_copper_w": 0.4515594111950778,
+      "knee_ratio": 0.5305362227604541,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "stand",
+      "seed": 1,
+      "forward_speed_mps": -4.22644783063687e-06,
+      "net_travel_m": 0.0004435933744642254,
+      "yaw_rate_radps": 0.0004615721803052613,
+      "fell": false,
+      "tilt_max_deg": 3.1373103141036416,
+      "trunk_height_mean_m": 0.11525197028939552,
+      "ground_force_over_weight": 1.0000000349975462,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 0.8525128147078507,
+      "leg_friction_w": 8.449870604273962e-05,
+      "left_knee_copper_w": 0.2426108635436952,
+      "right_knee_copper_w": 0.4529127158481168,
+      "knee_ratio": 0.5356680328336247,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "stand",
+      "seed": 2,
+      "forward_speed_mps": 1.8717356168036505e-06,
+      "net_travel_m": 0.0003811544810260533,
+      "yaw_rate_radps": 0.0005465827453942914,
+      "fell": false,
+      "tilt_max_deg": 2.9224860146535545,
+      "trunk_height_mean_m": 0.11528352599473826,
+      "ground_force_over_weight": 1.000000049538094,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 0.8224867028963456,
+      "leg_friction_w": 8.129648629977893e-05,
+      "left_knee_copper_w": 0.2223698023877901,
+      "right_knee_copper_w": 0.4461420642061706,
+      "knee_ratio": 0.49842823671750636,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "stand",
+      "seed": 3,
+      "forward_speed_mps": -1.3390106993387013e-06,
+      "net_travel_m": 0.00040431202966519753,
+      "yaw_rate_radps": 0.0005143497038559263,
+      "fell": false,
+      "tilt_max_deg": 3.013210481401223,
+      "trunk_height_mean_m": 0.11529940070502648,
+      "ground_force_over_weight": 0.9999999451330598,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 0.8177342553672919,
+      "leg_friction_w": 7.696497485725657e-05,
+      "left_knee_copper_w": 0.22485047580244932,
+      "right_knee_copper_w": 0.4381907993257075,
+      "knee_ratio": 0.5131337219961066,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "stand",
+      "seed": 4,
+      "forward_speed_mps": 4.0133762593504023e-07,
+      "net_travel_m": 0.0004065207270014285,
+      "yaw_rate_radps": 0.0005196046800171121,
+      "fell": false,
+      "tilt_max_deg": 3.021579596866437,
+      "trunk_height_mean_m": 0.11524312105045842,
+      "ground_force_over_weight": 1.0000000182060438,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 0.8525527530300837,
+      "leg_friction_w": 8.802511596048648e-05,
+      "left_knee_copper_w": 0.23615998637385943,
+      "right_knee_copper_w": 0.45954396181368684,
+      "knee_ratio": 0.5139007494338613,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "walk",
+      "seed": 0,
+      "forward_speed_mps": 0.15764286451806567,
+      "net_travel_m": 3.6336676506347416,
+      "yaw_rate_radps": 0.05067927217085309,
+      "fell": false,
+      "tilt_max_deg": 5.205565061169192,
+      "trunk_height_mean_m": 0.11575378945511015,
+      "ground_force_over_weight": 1.0006010601057156,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 2.9470895571923417,
+      "leg_friction_w": 0.706761558479849,
+      "left_knee_copper_w": 0.7425755455940066,
+      "right_knee_copper_w": 0.9151646967953005,
+      "knee_ratio": 0.8114119220227113,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "walk",
+      "seed": 1,
+      "forward_speed_mps": 0.15693423209350546,
+      "net_travel_m": 3.514293753025726,
+      "yaw_rate_radps": 0.058807261241125584,
+      "fell": false,
+      "tilt_max_deg": 5.836915266663431,
+      "trunk_height_mean_m": 0.11571161700959315,
+      "ground_force_over_weight": 1.0001533876209399,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 2.9858395071361405,
+      "leg_friction_w": 0.715949214921394,
+      "left_knee_copper_w": 0.746215932976407,
+      "right_knee_copper_w": 0.9256875825562356,
+      "knee_ratio": 0.8061207118234993,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "walk",
+      "seed": 2,
+      "forward_speed_mps": 0.15860805528896918,
+      "net_travel_m": 3.635068557183411,
+      "yaw_rate_radps": 0.05366066306486469,
+      "fell": false,
+      "tilt_max_deg": 4.869802797567865,
+      "trunk_height_mean_m": 0.11578508783456613,
+      "ground_force_over_weight": 0.9998762052689002,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 2.9580190770027257,
+      "leg_friction_w": 0.7127659424688505,
+      "left_knee_copper_w": 0.7550258704409047,
+      "right_knee_copper_w": 0.8978863374299717,
+      "knee_ratio": 0.8408924815606641,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "walk",
+      "seed": 3,
+      "forward_speed_mps": 0.15792668943032462,
+      "net_travel_m": 3.570035705449384,
+      "yaw_rate_radps": 0.0574482317981217,
+      "fell": false,
+      "tilt_max_deg": 5.2416206218169865,
+      "trunk_height_mean_m": 0.11576513469790571,
+      "ground_force_over_weight": 0.999384795262117,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 2.925081484673409,
+      "leg_friction_w": 0.7076142481705193,
+      "left_knee_copper_w": 0.744907153153248,
+      "right_knee_copper_w": 0.898297611245139,
+      "knee_ratio": 0.8292431637669891,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "walk",
+      "seed": 4,
+      "forward_speed_mps": 0.15819703939381757,
+      "net_travel_m": 3.4991869373983264,
+      "yaw_rate_radps": 0.06404692482206183,
+      "fell": false,
+      "tilt_max_deg": 4.700043177492377,
+      "trunk_height_mean_m": 0.11571360041578937,
+      "ground_force_over_weight": 0.9996110080087829,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 2.95145568335488,
+      "leg_friction_w": 0.7114625759620715,
+      "left_knee_copper_w": 0.7448391617051228,
+      "right_knee_copper_w": 0.9100049452798432,
+      "knee_ratio": 0.8185001252669798,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "turn_left",
+      "seed": 0,
+      "forward_speed_mps": 0.0437324763511873,
+      "net_travel_m": 0.07424146560960192,
+      "yaw_rate_radps": 0.5365664772725741,
+      "fell": false,
+      "tilt_max_deg": 3.64324472533271,
+      "trunk_height_mean_m": 0.1176772303542749,
+      "ground_force_over_weight": 0.9995462535383115,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 2.322200810393984,
+      "leg_friction_w": 0.49267590684819423,
+      "left_knee_copper_w": 0.5843258875608441,
+      "right_knee_copper_w": 0.9056862318204221,
+      "knee_ratio": 0.6451747493018126,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "turn_left",
+      "seed": 1,
+      "forward_speed_mps": 0.04274604139332135,
+      "net_travel_m": 0.07310703119032433,
+      "yaw_rate_radps": 0.5290053466902611,
+      "fell": false,
+      "tilt_max_deg": 3.6516832424742827,
+      "trunk_height_mean_m": 0.11773076106202425,
+      "ground_force_over_weight": 0.9995282135438546,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 2.349555097910419,
+      "leg_friction_w": 0.491133335680453,
+      "left_knee_copper_w": 0.5884714070452053,
+      "right_knee_copper_w": 0.9063053364660615,
+      "knee_ratio": 0.6493081121422282,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "turn_left",
+      "seed": 2,
+      "forward_speed_mps": 0.04361307072722654,
+      "net_travel_m": 0.0443160628984902,
+      "yaw_rate_radps": 0.5320406023645996,
+      "fell": false,
+      "tilt_max_deg": 3.7362168154796467,
+      "trunk_height_mean_m": 0.11763712452297943,
+      "ground_force_over_weight": 1.000257710654726,
+      "off_foot_share": 2.220446049250313e-16,
+      "leg_copper_w": 2.331349661852075,
+      "leg_friction_w": 0.4926035241128661,
+      "left_knee_copper_w": 0.5820003845820897,
+      "right_knee_copper_w": 0.9080993632583244,
+      "knee_ratio": 0.640899452339479,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "turn_left",
+      "seed": 3,
+      "forward_speed_mps": 0.04403679248797112,
+      "net_travel_m": 0.07374550837362286,
+      "yaw_rate_radps": 0.546539511170511,
+      "fell": false,
+      "tilt_max_deg": 3.8004428163133706,
+      "trunk_height_mean_m": 0.11759182837660041,
+      "ground_force_over_weight": 0.9996628410275633,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 2.3519290327321136,
+      "leg_friction_w": 0.49723448457828906,
+      "left_knee_copper_w": 0.5865383539784537,
+      "right_knee_copper_w": 0.9047086951618827,
+      "knee_ratio": 0.6483173612844545,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "turn_left",
+      "seed": 4,
+      "forward_speed_mps": 0.04372456179351073,
+      "net_travel_m": 0.05595310978617696,
+      "yaw_rate_radps": 0.5289529581362165,
+      "fell": false,
+      "tilt_max_deg": 3.9432094929011274,
+      "trunk_height_mean_m": 0.11771354279535333,
+      "ground_force_over_weight": 0.9997791395490603,
+      "off_foot_share": 2.220446049250313e-16,
+      "leg_copper_w": 2.3404014647549194,
+      "leg_friction_w": 0.4945364912976025,
+      "left_knee_copper_w": 0.5870243689222508,
+      "right_knee_copper_w": 0.9077809474058762,
+      "knee_ratio": 0.6466586136223318,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "turn_right",
+      "seed": 0,
+      "forward_speed_mps": 0.04542729983056721,
+      "net_travel_m": 0.03915946491421454,
+      "yaw_rate_radps": -0.5266267391688403,
+      "fell": false,
+      "tilt_max_deg": 4.357559873303115,
+      "trunk_height_mean_m": 0.11692671475305443,
+      "ground_force_over_weight": 1.0004050677899219,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 2.338483927128453,
+      "leg_friction_w": 0.524865273036198,
+      "left_knee_copper_w": 0.6234411204776806,
+      "right_knee_copper_w": 0.7950262750076577,
+      "knee_ratio": 0.7841767499717863,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "turn_right",
+      "seed": 1,
+      "forward_speed_mps": 0.045672942916271594,
+      "net_travel_m": 0.03869024291150071,
+      "yaw_rate_radps": -0.5203541499031272,
+      "fell": false,
+      "tilt_max_deg": 4.46498453849399,
+      "trunk_height_mean_m": 0.11697831399016959,
+      "ground_force_over_weight": 1.0005321064127184,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 2.3001073722391787,
+      "leg_friction_w": 0.5201364522124479,
+      "left_knee_copper_w": 0.6209920364737918,
+      "right_knee_copper_w": 0.7902944318637849,
+      "knee_ratio": 0.7857730124825502,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "turn_right",
+      "seed": 2,
+      "forward_speed_mps": 0.04473214566664975,
+      "net_travel_m": 0.0247965785248286,
+      "yaw_rate_radps": -0.5190169591614948,
+      "fell": false,
+      "tilt_max_deg": 4.720494418034096,
+      "trunk_height_mean_m": 0.11705165212701336,
+      "ground_force_over_weight": 0.9996814613562786,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 2.3022027500175857,
+      "leg_friction_w": 0.5187650174211978,
+      "left_knee_copper_w": 0.615186595060139,
+      "right_knee_copper_w": 0.7884448575847202,
+      "knee_ratio": 0.7802531643679796,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "turn_right",
+      "seed": 3,
+      "forward_speed_mps": 0.04499186900900442,
+      "net_travel_m": 0.01872271262088774,
+      "yaw_rate_radps": -0.5153226202017855,
+      "fell": false,
+      "tilt_max_deg": 4.6157842122787045,
+      "trunk_height_mean_m": 0.11698043598747172,
+      "ground_force_over_weight": 1.0001545266788994,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 2.289446367142443,
+      "leg_friction_w": 0.5229429562762373,
+      "left_knee_copper_w": 0.6213049346749079,
+      "right_knee_copper_w": 0.7752103374660104,
+      "knee_ratio": 0.8014662661824339,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "turn_right",
+      "seed": 4,
+      "forward_speed_mps": 0.04598482256175223,
+      "net_travel_m": 0.02840142343260386,
+      "yaw_rate_radps": -0.5142018568646696,
+      "fell": false,
+      "tilt_max_deg": 4.578859532380911,
+      "trunk_height_mean_m": 0.11700354800058058,
+      "ground_force_over_weight": 1.000400740874819,
+      "off_foot_share": 2.220446049250313e-16,
+      "leg_copper_w": 2.3006717002923613,
+      "leg_friction_w": 0.5235182002641701,
+      "left_knee_copper_w": 0.6257007549269272,
+      "right_knee_copper_w": 0.7774036221450138,
+      "knee_ratio": 0.8048595827229262,
+      "left_knee_cycle_travel_rad": null,
+      "right_knee_cycle_travel_rad": null,
+      "left_knee_stall_s": null,
+      "right_knee_stall_s": null
+    },
+    {
+      "scenario": "squat",
+      "seed": 0,
+      "forward_speed_mps": null,
+      "net_travel_m": null,
+      "yaw_rate_radps": null,
+      "fell": false,
+      "tilt_max_deg": 16.607728835809713,
+      "trunk_height_mean_m": 0.08476015904384548,
+      "ground_force_over_weight": 0.9999855031997902,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 2.8420572427531536,
+      "leg_friction_w": 0.014852722639231071,
+      "left_knee_copper_w": 0.9635158799436582,
+      "right_knee_copper_w": 0.9454361937818289,
+      "knee_ratio": 1.019123116166633,
+      "left_knee_cycle_travel_rad": 0.021504451118170776,
+      "right_knee_cycle_travel_rad": 0.02217016568509298,
+      "left_knee_stall_s": 7.0,
+      "right_knee_stall_s": 7.0
+    },
+    {
+      "scenario": "squat",
+      "seed": 1,
+      "forward_speed_mps": null,
+      "net_travel_m": null,
+      "yaw_rate_radps": null,
+      "fell": false,
+      "tilt_max_deg": 16.60312781798379,
+      "trunk_height_mean_m": 0.08477158846637457,
+      "ground_force_over_weight": 0.9999861714849401,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 2.840737525178114,
+      "leg_friction_w": 0.014812574889243375,
+      "left_knee_copper_w": 0.9630085202760129,
+      "right_knee_copper_w": 0.9452275432025082,
+      "knee_ratio": 1.0188113192441064,
+      "left_knee_cycle_travel_rad": 0.021321435285887452,
+      "right_knee_cycle_travel_rad": 0.022001685388150786,
+      "left_knee_stall_s": 7.0,
+      "right_knee_stall_s": 7.0
+    },
+    {
+      "scenario": "squat",
+      "seed": 2,
+      "forward_speed_mps": null,
+      "net_travel_m": null,
+      "yaw_rate_radps": null,
+      "fell": false,
+      "tilt_max_deg": 16.602577343809624,
+      "trunk_height_mean_m": 0.08477668500804168,
+      "ground_force_over_weight": 0.9999854417062891,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 2.8403130232618676,
+      "leg_friction_w": 0.014833375740248969,
+      "left_knee_copper_w": 0.962617502916612,
+      "right_knee_copper_w": 0.9450454670092373,
+      "knee_ratio": 1.018593852381499,
+      "left_knee_cycle_travel_rad": 0.021444198852057596,
+      "right_knee_cycle_travel_rad": 0.022113041416236257,
+      "left_knee_stall_s": 11.0,
+      "right_knee_stall_s": 7.0
+    },
+    {
+      "scenario": "squat",
+      "seed": 3,
+      "forward_speed_mps": null,
+      "net_travel_m": null,
+      "yaw_rate_radps": null,
+      "fell": false,
+      "tilt_max_deg": 16.61661663758754,
+      "trunk_height_mean_m": 0.08464702553432801,
+      "ground_force_over_weight": 0.9999852840429587,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 2.857044760560021,
+      "leg_friction_w": 0.014802380331359796,
+      "left_knee_copper_w": 0.9678283825690948,
+      "right_knee_copper_w": 0.9477561695788994,
+      "knee_ratio": 1.021178667714834,
+      "left_knee_cycle_travel_rad": 0.02155173485854491,
+      "right_knee_cycle_travel_rad": 0.02218390018723189,
+      "left_knee_stall_s": 7.0,
+      "right_knee_stall_s": 7.0
+    },
+    {
+      "scenario": "squat",
+      "seed": 4,
+      "forward_speed_mps": null,
+      "net_travel_m": null,
+      "yaw_rate_radps": null,
+      "fell": false,
+      "tilt_max_deg": 16.626777930536488,
+      "trunk_height_mean_m": 0.08459412076431659,
+      "ground_force_over_weight": 0.9999855492215344,
+      "off_foot_share": 0.0,
+      "leg_copper_w": 2.8557650801751118,
+      "leg_friction_w": 0.014781099045854108,
+      "left_knee_copper_w": 0.9670727076158371,
+      "right_knee_copper_w": 0.9489531648550741,
+      "knee_ratio": 1.0190942434588226,
+      "left_knee_cycle_travel_rad": 0.021342525220889377,
+      "right_knee_cycle_travel_rad": 0.022003064131942102,
+      "left_knee_stall_s": 7.0,
+      "right_knee_stall_s": 7.0
+    }
+  ]
+}

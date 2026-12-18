@@ -104,6 +104,11 @@ def test_metal_gear_knee_and_plastic_gear_ankle_use_their_bam_constants(standing
     assert standing.resistance[LEFT_ANKLE] == pytest.approx(2.811, abs=1e-3)
 
 
+def test_meta_records_which_joints_have_metal_gears(standing):
+    assert standing.meta["servo_overrides"] == [
+        [r"(left|right)_hip_pitch|(left|right)_knee|neck_pitch", "xl330m288t-MG"]]
+
+
 def test_duck_stays_upright_on_the_gantry_while_standing(standing):
     last_second = standing.t >= 2.0
 
