@@ -27,8 +27,9 @@ RAW = REPO / "media" / "raw"
 W, H = 2400, 1256
 BLACK, INK, WHITE, GREY, DIM = (12, 12, 12), (24, 24, 24), (255, 255, 255), (196, 196, 196), (138, 138, 138)
 ORANGE = (255, 106, 0)
-LABEL = "Simulation. Thermal parameters are assumed, not measured."
-MESH_CREDIT = "Duck meshes in the console: Pollen Robotics, CC BY-NC-SA 4.0 (creativecommons.org/licenses/by-nc-sa/4.0)"
+LABEL = "Simulation only. The heat values are assumed, not measured."
+MESH_CREDIT = ("Duck meshes in the desktop app: Pollen Robotics, CC BY-NC-SA 4.0 "
+               "(creativecommons.org/licenses/by-nc-sa/4.0)")
 
 FONT_DIRS = [Path("C:/Windows/Fonts"), Path("/System/Library/Fonts/Supplemental"), Path("/Library/Fonts"),
              Path("/usr/share/fonts/truetype/msttcorefonts")]
@@ -71,6 +72,10 @@ def numbers() -> dict:
         raise SystemExit("results/gate3/summary.json is missing: run scripts/gate3_evaluate.py first")
     g3 = json.loads(g3_path.read_text(encoding="utf-8"))
     inv = json.loads((REPO / "results/gate3/investigation.json").read_text(encoding="utf-8"))
+    noise_path = REPO / "results/gate3/noise_x2/summary.json"
+    if not noise_path.exists():
+        raise SystemExit("results/gate3/noise_x2/summary.json is missing: run scripts/gate3_evaluate.py --noise-scale 2")
+    noise = json.loads(noise_path.read_text(encoding="utf-8"))
     split = json.loads((REPO / "data/m3_split.json").read_text(encoding="utf-8"))
     runs = split["runs"] if isinstance(split, dict) else split
     n_tuning = sum(1 for r in runs if r["split"] == "tuning")
@@ -87,7 +92,20 @@ def numbers() -> dict:
             "res_fa_n": res["false_alarms"], "exposure_h": res["exposure_h"],
             "limit": g3["criterion"]["limit_per_hour"], "beats": g3["criterion"]["residual_beats_baseline"],
             "res_delay": res["median_delay_s"], "res_joint": res["joint_accuracy"], "res_kind": res["kind_accuracy"],
-            "worst_n": worst["alarms"], "worst_joint": worst["joint"].replace("_", " "), "falls": len(g3["falls"])}
+            "worst_n": worst["alarms"], "worst_joint": worst["joint"].replace("_", " "), "falls": len(g3["falls"]),
+            "noise_scale": noise["noise_scale"], "noise_fa_n": noise["summary"]["residual"]["false_alarms"],
+            "noise_det": noise["summary"]["residual"]["detected"],
+            "noise_base_det": noise["summary"]["baseline"]["detected"],
+            "noise_exposure_h": noise["summary"]["residual"]["exposure_h"]}
+
+
+def plain(n: dict) -> dict:
+    """The same figures in everyday units: a rate per hour as 'one every N minutes or hours'."""
+    every = lambda per_h: f"{60 / per_h:.0f} minutes" if per_h > 1 else f"{1 / per_h:g} hours"  # noqa: E731
+    times = {2.0: "twice", 3.0: "three times"}.get(float(n["noise_scale"]), f"{n['noise_scale']:g} times")
+    return {"fa_every": every(n["res_fa"]) if n["res_fa"] else "never", "limit_every": every(n["limit"]),
+            "tau_min": n["tau_s"] / 60, "noise_times": times,
+            "verdict": "It passed my own test." if n["beats"] else "So it failed my own test."}
 
 
 def card(number: int, total: int, heading: str, accent: str, body: list[str], stat: str, stat_caption: str,
@@ -171,46 +189,49 @@ def main(argv=None) -> int:
     ap.add_argument("--limits", type=Path, default=latest_frame(RAW / "replay_false"))
     args = ap.parse_args(argv)
     n = numbers()
+    p = plain(n)
     pct = lambda a, b: f"{100 * a / b:.0f} %" if b else "–"  # noqa: E731
-    verdict = "GATE 3 passed." if n["beats"] else "GATE 3 failed."
     total = 5
     cards = [
-        card(1, total, f"{n['servos']} servos.", "Which one is wearing out?",
-             [f"Microduck walks on {n['servos']} Dynamixel XL330 servos. A worn, jammed or overloaded joint "
-              "changes its current and its motion before it gets hot.",
-              "This project asks, in simulation: can a model of each servo name that joint early, from "
-              "signals the robot already reads?"],
-             f"{n['temp_lsb_c']:g} °C", "the temperature step each servo reports, once a second "
-             "(XL330 datasheet)",
-             args.console, "Desktop console: the simulated duck walking, a temperature callout per leg joint",
+        card(1, total, f"{n['servos']} motors.", "Which one is wearing out?",
+             [f"Microduck is a small open-source walking robot with {n['servos']} servo motors. A worn, stuck or "
+              "overloaded joint draws more current and moves differently, before it gets hot.",
+              "My question, tested in simulation: can a model of each motor spot that joint early, using only "
+              "readings the robot already has?"],
+             f"{n['temp_lsb_c']:g} °C", "the smallest temperature step each motor can report, once a second",
+             args.console, "Desktop app: the simulated robot walking, with a temperature readout on each leg joint",
              MESH_CREDIT),
-        card(2, total, "A heat model", "for every servo",
-             ["The open Microduck model walks in MuJoCo with Rhoban's BAM friction model. Each servo gets one "
-              "thermal node: copper loss plus friction heat.",
-              "The detectors read the signals the way the XL330 reports them, not the true state."],
-             f"{n['tau_s']:.0f} s", "thermal time constant per servo, from an assumed heat capacity and "
-             "thermal resistance", args.live, "Live web bench: the simulated duck walking, with the plots it reads"),
+        card(2, total, "A heat model", "for every motor",
+             ["The simulated robot walks with its own walking software. For each motor I added a simple heat "
+              "model: heat from the current and from friction goes in, heat to the air goes out.",
+              "The detectors only see what the real robot could see: rounded, noisy readings."],
+             f"{p['tau_min']:.1f} min", "for a motor to warm up two-thirds of the way to its final "
+             "temperature (assumed, not measured)",
+             args.live, "Browser view: the same walk, with speed, heat and temperature plots"),
         card(3, total, f"{n['runs']} runs,", "5 faults",
-             ["Overload, friction, jam, backlash and poor cooling, each started at a random time in a 15-minute run.",
-              f"Thresholds were tuned on {n['tuning']} runs. Every result comes from the other {n['test']}, "
-              "which the tuning never saw."],
+             ["Most 15-minute runs hide one fault that starts at a random time: extra weight, more friction, a "
+              "stuck joint, loose gears, or a motor that can't get rid of its heat.",
+              f"I set the alarm levels on {n['tuning']} runs. Every result comes from the other {n['test']}, "
+              "which the detector never saw."],
              f"{n['hours']:.1f} h", "of simulated standing, walking, turning and squatting",
-             args.replay, "Replay page: a jammed hip, its residual levels and the alarm log"),
+             args.replay, "Replay page: a stuck hip joint, the detector's readings and the alarm log"),
         card(4, total, "Model vs.", "thermometer",
-             [f"On {n['test']} test runs the model-based detector caught {n['res_det']} of {n['faults']} faults, "
-              f"median {n['res_delay']:.0f} s after onset. A 60 °C alarm caught {n['base_det']}.",
-              f"But it raised {n['res_fa_n']} false alarms in {n['exposure_h']:.1f} h ({n['res_fa']:.2f}/h). "
-              f"My limit, set before testing, was {n['limit']:g}/h. {verdict}"],
-             f"{n['res_det']} vs {n['base_det']}", f"test faults caught out of {n['faults']}: residual detector "
-             "vs. a 60 °C alarm", args.results,
-             f"GATE 3 on {n['test']} test runs: detection, delay, false alarms, time to 70 °C"),
+             [f"My model-based detector caught {n['res_det']} of {n['faults']} faults, half of them within "
+              f"{n['res_delay']:.0f} seconds. A plain 60 °C alarm caught {n['base_det']}.",
+              f"But it also raised {n['res_fa_n']} false alarms in {n['exposure_h']:.1f} hours, about one every "
+              f"{p['fa_every']}. Before testing I had set the limit at one every {p['limit_every']}. "
+              f"{p['verdict']}"],
+             f"{n['res_det']} vs {n['base_det']}", f"faults caught out of {n['faults']}: my detector vs. a "
+             "60 °C alarm", args.results,
+             f"Test results on {n['test']} unseen runs: faults caught, delay, false alarms, overheating forecast"),
         card(5, total, "Where it", "falls short",
-             [f"{n['worst_n']} of the {n['res_fa_n']} false alarms came from one healthy {n['worst_joint']} whose "
-              "heat channel sat right at its threshold.",
-              f"It names the fault type right {pct(n['res_kind'] or 0, 1)} of the time. Next: an endurance log "
-              "from a real Microduck, to replace the assumed heat parameters."],
-             f"{n['res_fa']:.2f}/h", f"false alarms per hour, against a limit of {n['limit']:g}/h",
-             args.limits, f"Replay page: the healthy {n['worst_joint']} behind {n['worst_n']} false alarms"),
+             [f"{n['worst_n']} of the {n['res_fa_n']} false alarms came from one healthy {n['worst_joint']}. "
+              "Its heat reading sat right on the alarm line.",
+              f"It named the kind of fault right {pct(n['res_kind'] or 0, 1)} of the time. And its alarm levels "
+              "only hold for the sensor noise they were set with."],
+             f"{n['noise_fa_n']}", f"false alarms in {n['noise_exposure_h']:.1f} hours when the sensor noise is "
+             f"{p['noise_times']} what I assumed", args.limits,
+             f"Replay page: the healthy {n['worst_joint']} behind {n['worst_n']} false alarms"),
     ]
     args.out.mkdir(parents=True, exist_ok=True)
     for i, c in enumerate(cards, 1):

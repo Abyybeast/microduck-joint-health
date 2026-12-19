@@ -23,16 +23,22 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from m5_social import BLACK, DIM, GREY, LABEL, ORANGE, WHITE, font, numbers, wrap  # noqa: E402
+from m5_social import BLACK, DIM, GREY, LABEL, ORANGE, WHITE, font, numbers, plain, wrap  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
 W, H, FPS = 1920, 1080, 30
-MESH_CREDIT = ("Duck meshes in the console: Pollen Robotics, CC BY-NC-SA 4.0, "
+MESH_CREDIT = ("Duck meshes in the desktop app: Pollen Robotics, CC BY-NC-SA 4.0, "
                "creativecommons.org/licenses/by-nc-sa/4.0")
-CREDITS = ["Robot model and walking policy: Pollen Robotics, microduck_rl (open source).",
-           "Servo friction model: Rhoban BAM. Physics: MuJoCo.",
-           MESH_CREDIT + ".",
-           "Simulation only. Thermal parameters are assumed, not measured."]
+CREDITS = ["Robot model and walking software: Pollen Robotics, microduck_rl (open source).",
+           "Servo motor model: Rhoban BAM. Physics simulator: MuJoCo.",
+           MESH_CREDIT + "."]
+#: what each residual channel of detectors.py means, in everyday words, for the captions
+PLAIN_CHANNEL = {"current": "the motor's current was not what it should be",
+                 "track": "the joint lagged behind its commands",
+                 "travel": "the joint stopped moving as far as it should",
+                 "speed": "the joint moved at the wrong speed",
+                 "thermal": "the motor made more heat than its current explains",
+                 "load": "the robot was carrying more weight than it should"}
 BOX = (160, 16, 1760, 916)  # where footage goes; the caption band sits below it
 
 
@@ -48,6 +54,11 @@ def first_alarm(run_id: str) -> tuple[float, dict, dict]:
     run = json.loads((REPO / "site" / "data" / f"{run_id}.json").read_text(encoding="utf-8"))
     alarm = next(a for a in run["alarms"] if a["detector"] == "residual" and a["after_onset"])
     return alarm["t"] - run["fault"]["onset_s"], alarm, run
+
+
+def plain_joint(joint: str) -> str:
+    """'right_hip_roll' -> 'right hip': the joint as a viewer would name it, without the axis."""
+    return " ".join(w for w in joint.split("_") if w not in ("roll", "pitch", "yaw"))
 
 
 class Writer:
@@ -111,7 +122,10 @@ def footage_frame(src: Path, chapter: str, caption: str, credit: str | None) -> 
     d.rectangle([0, BOX[3] + 14, 24, H], fill=ORANGE)
     d.text((60, BOX[3] + 22), chapter.upper(), font=font("head", 40), fill=ORANGE)
     cx = 60 + d.textlength(chapter.upper(), font=font("head", 40)) + 30
-    for i, line in enumerate(wrap(d, caption, font("body", 34), W - cx - 60)[:2]):
+    lines = wrap(d, caption, font("body", 34), W - cx - 60)
+    if len(lines) > 2:
+        raise ValueError(f"caption needs {len(lines)} lines, the band holds 2: {caption!r}")
+    for i, line in enumerate(lines):
         d.text((cx, BOX[3] + 26 + 42 * i), line, font=font("body", 34), fill=WHITE)
     d.text((60, H - 40), credit or LABEL, font=font("body", 22), fill=DIM if credit else ORANGE)
     return img
@@ -176,55 +190,65 @@ def main(argv=None) -> int:
     n = numbers()
     meta = {k: json.loads((args.raw / k / "frames.json").read_text(encoding="utf-8"))
             for k in ("console", "live", "replay_jam", "replay_cooling", "replay_false")}
-    jam_s, jam_alarm, _ = first_alarm("test-060-walk-jam")
+    jam_s, jam_alarm, jam_run = first_alarm("test-060-walk-jam")
     cool_s, cool_alarm, cool_run = first_alarm("test-071-walk-poor_cooling")
     j = cool_run["joints"].index(cool_run["fault"]["joint"])
     k = cool_run["t"].index(cool_alarm["t"])
     cool_temp = cool_run["seen"]["temp_c"][k][j]
-    verdict = "GATE 3 passed" if n["beats"] else "GATE 3 failed"
+    p = plain(n)
+    jam_joint, cool_joint = plain_joint(jam_run["fault"]["joint"]), plain_joint(cool_run["fault"]["joint"])
 
     w = Writer(args.out / "microduck_joint_health_explainer.mp4")
     prev = card(w, title_card("A simulation study", "Microduck joint health",
-                              "", [f"Can a model of each of the {n['servos']} servos name a failing joint early,",
-                                   "from signals the robot already reads?"]), 4.5, None)
-    prev = card(w, title_card("01  The robot", f"{n['servos']} servos.", "Which one is wearing out?",
-                              ["Microduck is Pollen Robotics' open small biped. Here it walks in MuJoCo, "
-                               "driven by its own walking policy."]), 3.5, prev)
-    prev = segment(w, frames(args.raw / "console"), meta["console"]["fps"], "Console",
-                   "The desktop console: the simulated duck walking, a temperature model per servo, "
-                   "callouts on the leg joints.", MESH_CREDIT, max_s=9, prev=prev)
-    prev = card(w, title_card("02  The heat model", "A heat model", "for every servo",
-                              ["One thermal node per servo: copper loss plus friction heat.",
-                               f"Time constant {n['tau_s']:.0f} s, from an assumed heat capacity and thermal resistance.",
-                               f"The servo reports temperature in {n['temp_lsb_c']:g} °C steps, once a second."]),
-                4.5, prev)
-    prev = segment(w, frames(args.raw / "live"), meta["live"]["fps"], "Live bench",
-                   "The same simulation in the browser: commands, speed, heat and temperature per joint.",
+                              "", [f"Can a model of each of the robot's {n['servos']} motors spot a failing joint "
+                                   "early, using only readings the robot already has?"]), 4.5, None)
+    prev = card(w, title_card("01  The robot", f"{n['servos']} motors.", "Which one is wearing out?",
+                              ["Microduck is a small open-source walking robot from Pollen Robotics. Here it walks "
+                               "in a physics simulator, driven by its own walking software."]), 4, prev)
+    prev = segment(w, frames(args.raw / "console"), meta["console"]["fps"], "Desktop app",
+                   "The simulated robot walking. Each leg joint shows its estimated temperature.",
+                   MESH_CREDIT, max_s=9, prev=prev)
+    prev = card(w, title_card("02  The heat model", "A heat model", "for every motor",
+                              ["For each motor, heat from the current and from friction goes in, and heat to the "
+                               "air goes out.",
+                               f"A motor needs about {p['tau_min']:.1f} minutes to warm up two-thirds of the way. "
+                               "These heat values are assumed, not measured.",
+                               f"Like the real motor, the detectors only see the temperature in "
+                               f"{n['temp_lsb_c']:g} °C steps, once a second."]), 5.5, prev)
+    prev = segment(w, frames(args.raw / "live"), meta["live"]["fps"], "Browser view",
+                   "The same walk in the browser: speed, heat and temperature for each joint.",
                    max_s=8, prev=prev)
     prev = card(w, title_card("03  The test", f"{n['runs']} runs,", "5 faults",
-                              ["Overload, friction, jam, backlash, poor cooling: each started at a random time "
-                               "in a 15-minute run.",
-                               f"Thresholds tuned on {n['tuning']} runs. Every result is from the other "
-                               f"{n['test']}, never seen in tuning."]), 5, prev)
+                              ["Hidden faults: extra weight, more friction, a stuck joint, loose gears, or a motor "
+                               "that can't get rid of its heat. Each starts at a random time in a 15-minute run.",
+                               f"I set the alarm levels on {n['tuning']} runs. All results come from the other "
+                               f"{n['test']}, which the detector never saw."]), 6, prev)
     prev = segment(w, frames(args.raw / "replay_jam"), 15, "Replay",
-                   f"A jammed right hip roll. The residual detector alarms {jam_s:.0f} s after the fault "
-                   f"starts, from the {jam_alarm['channel']} channel.", prev=prev)
+                   f"A stuck {jam_joint} joint. The alarm comes {jam_s:.0f} s after the fault starts, because "
+                   f"{PLAIN_CHANNEL.get(jam_alarm['channel'], 'its readings changed')}.", prev=prev)
     prev = segment(w, frames(args.raw / "replay_cooling"), 20, "Replay",
-                   f"Poor cooling in the right ankle: caught {cool_s:.0f} s after onset from heat the current "
-                   f"cannot explain, while the servo read {cool_temp:.0f} °C.", prev=prev)
+                   f"A {cool_joint} motor that can't get rid of its heat. Caught {cool_s:.0f} s after it starts, "
+                   f"because {PLAIN_CHANNEL.get(cool_alarm['channel'], 'its readings changed')}. "
+                   f"It still read {cool_temp:.0f} °C.", prev=prev)
     prev = card(w, title_card("04  The result", f"{n['res_det']} vs {n['base_det']}", "",
-                              [f"Test faults caught out of {n['faults']}: residual detector vs. a 60 °C alarm. "
-                               f"Median delay {n['res_delay']:.0f} s.",
-                               f"But {n['res_fa_n']} false alarms in {n['exposure_h']:.1f} h "
-                               f"({n['res_fa']:.2f}/h), against my limit of {n['limit']:g}/h set before testing: "
-                               f"{verdict}."]), 6.5, prev)
+                              [f"Faults caught out of {n['faults']}: my detector vs. a plain 60 °C alarm. Half were "
+                               f"caught within {n['res_delay']:.0f} seconds.",
+                               f"But it also raised {n['res_fa_n']} false alarms in {n['exposure_h']:.1f} hours, "
+                               f"about one every {p['fa_every']}. Before testing I had set the limit at one every "
+                               f"{p['limit_every']}. {p['verdict']}"]), 7, prev)
     prev = segment(w, frames(args.raw / "replay_false"), 15, "Where it fails",
-                   f"A healthy {n['worst_joint']}: its heat channel sits right at the threshold and raises "
+                   f"A healthy {n['worst_joint']}. Its heat reading sits right on the alarm line and sets off "
                    f"{n['worst_n']} false alarms.", prev=prev)
+    prev = card(w, title_card("Stress test", f"{p['noise_times'].capitalize()} the noise,", "it stops working",
+                              [f"With sensor noise {p['noise_times']} what I assumed, the detector raised "
+                               f"{n['noise_fa_n']} false alarms in {n['noise_exposure_h']:.1f} hours and caught "
+                               f"{n['noise_det']} of {n['faults']} faults. The 60 °C alarm still caught "
+                               f"{n['noise_base_det']}.",
+                               "Its alarm levels only hold for the noise they were set with."]), 6, prev)
     prev = card(w, title_card("05  Next", "Measure", "a real duck",
-                              ["One endurance log from a real Microduck, temperature and current per servo, "
-                               "would replace the assumed heat parameters.",
-                               "Code, data and every number: the GitHub repository."], CREDITS[:3]), 6, prev)
+                              ["One temperature and current log from a real Microduck would replace the guessed "
+                               "heat and noise values.",
+                               "The code, the data and every number are on GitHub."], CREDITS), 6, prev)
     fade(w, prev, Image.new("RGB", (W, H), BLACK), 15)
     w.close()
     seconds = w.count / FPS
