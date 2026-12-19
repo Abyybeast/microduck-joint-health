@@ -3,15 +3,119 @@
 Condition monitoring for the 15 servos of the [Microduck](https://github.com/pollen-robotics/microduck)
 robot: find the joint that is in trouble, say why, and estimate the time left before it overheats.
 
-**Status: milestone M2 of [PLAN.md](PLAN.md) (thermal model), plus an early live view. Simulation
-only.** No detector exists yet, the thermal parameters are assumptions, and nothing here has been
-compared with a real robot.
+**Status: milestone M5 of [PLAN.md](PLAN.md). Simulation only.** The thermal parameters are
+assumptions, nothing here has been compared with a real robot, and the main detector fails its own
+false alarm criterion (GATE 3 below).
 
-Deviation from PLAN.md: the plan puts the user interface after the detectors (M3) and the replay page
-in M4. A live web page and a desktop console were built now, on top of the M1 simulation, so the
-runs can be watched and driven while M3 is written. They show what M1 and M2 compute: copper heat,
-torque, gait, tilt, where the floor force goes, and the model temperature of each servo. The health
-score and the detector alarms do not exist yet, so neither screen shows them; they come with M3.
+![Replay page, test run test-071: poor cooling in the right ankle](docs/media/replay_20s.gif)
+
+*Replay of test run `test-071-walk-poor_cooling` (`site/`, data from `scripts/m4_export.py`). From
+177 s the right ankle sheds heat half as well as it should (R_th x2). The residual detector names it
+"poor cooling" 660 s later, from heat that the current cannot explain, while the servo reads 26 °C.
+The 60 °C baseline alarm never fires in this run.*
+
+## The problem
+
+A servo that is wearing out still moves. Microduck walks on 15 ROBOTIS XL330 servos, and a joint
+with more friction, a jam, play in its gears (backlash), poor cooling, or a robot carrying more than
+it should (overload) keeps walking until the servo's own temperature limit stops it. The question
+here: from the signals the robot already reads, at the resolution the XL330 reports them (position,
+goal, velocity, current in 1 mA steps, input voltage in 0.1 V, temperature in whole degrees, once a
+second), can a detector built on a model of each servo name the joint, and the kind of fault, early
+and without false alarms? Everything runs in simulation, because no wear data from real ducks exists.
+
+## Results (GATE 3)
+
+From [results/gate3/report.md](results/gate3/report.md), written by `scripts/gate3_evaluate.py`: 190
+test runs (seeds 2000 to 2189) that were never used for tuning, 150 of them with a fault. Thresholds
+come from the 140 tuning runs only ([results/m3/tuning.md](results/m3/tuning.md)).
+
+| Detector | Faults detected (95 % CI) | False alarms | Per hour (95 % CI) | Median delay | Joint right | Kind right |
+|---|---|---|---|---|---|---|
+| baseline (60 °C) | 11/150 (7 %; 4 % to 13 %) | 1 in 12.4 h | 0.08 (0.00 to 0.45) | 196 s | 82 % of 11 | – |
+| symmetry (left vs right) | 17/150 (11 %; 7 % to 17 %) | 0 in 12.4 h | 0.00 (0.00 to 0.30) | 20 s | 23 % of 13 | – |
+| residual (model based) | 90/150 (60 %; 52 % to 67 %) | 20 in 12.4 h | 1.61 (0.98 to 2.48) | 10 s | 71 % of 62 | 42 % of 90 |
+
+**GATE 3 fails.** The criterion was fixed in [docs/m3_design.md](docs/m3_design.md) before any test
+run was opened: the residual detector must detect more faults than the baseline at a false alarm rate
+no higher than the baseline's, or below 0.5 per hour. It detects 90 against 11, at 1.61 false alarms
+per hour.
+
+Where it fails ([results/gate3/investigation.md](results/gate3/investigation.md), from
+`scripts/gate3_investigate.py`):
+
+- 18 of the 20 false alarms come from one healthy right knee (`test-079-turn_left-healthy`). Its
+  thermal channel sits at its threshold for 772 s and switches the alarm on 18 times. Of 3,690 healthy
+  servo stretches in both splits, it is the only one that reaches the threshold; the highest in the
+  tuning runs reached 0.91 of it. Why this one unit sits so high is not settled. The other 2 false
+  alarms are a neck travel residual before a jam. The replay page includes this run.
+- The fault named is right for 42 % of detections; on the tuning split, friction and overload labels
+  were never right ([results/m3/tuning.md](results/m3/tuning.md)).
+- Detection by kind: overload 28/30, friction 19/30, jam 16/30, backlash 15/30, poor cooling 12/30.
+  Backlash of 4 degrees is caught once in 10; standing and squatting runs hide most faults (11/30
+  each).
+- The residual detector's time to 70 °C is far too late once the limit is more than a few minutes
+  away (bottom right of [gate3.png](results/gate3/gate3.png)), and it gives none in 48 % of samples.
+
+Post hoc, not a gate result: with the thermal channel switched off, the residual detector catches
+79/150 at 0.16 false alarms per hour on the same test runs. That variant was chosen after seeing them,
+so it would need new test runs before anyone could call it better.
+
+![GATE 3](results/gate3/gate3.png)
+
+## Method
+
+- **Simulation.** Upstream's MJCF of the duck in MuJoCo, with the BAM servo models (Rhoban) and
+  upstream's walking policy `velstand.onnx` (v11). 330 runs of 900 s at 50 Hz in five scenarios:
+  standing, walking at 0.3 m/s, turning left and right at 1.0 rad/s, and the squat
+  (`scripts/m3_simulate.py`). The data set is in [data/m3_split.json](data/m3_split.json).
+- **Heat.** One thermal node per servo (GATE 2 below): copper loss plus friction heat, C = 13.5 J/K
+  and R_th = 24 K/W, both assumed.
+- **What the detectors see.** `src/joint_health/sensors.py` turns each run into the bus signals at the
+  XL330's resolutions with estimated noise, in 1 s windows. The true state is used for scoring only.
+- **Faults.** Overload (50 to 300 g on the trunk), friction (x1.5 to x5 on every BAM friction term of
+  a joint), jam (0.25 to 5 degrees of free travel each way), backlash (4 to 12 degrees of play) and
+  poor cooling (R_th x1.5 to x2), each started at a random time. Every healthy servo differs from the
+  next by a factor 0.85 to 1.15 on friction, C and R_th (an estimate of unit spread).
+- **Split.** 140 tuning runs and 190 test runs, by whole run; the test severities include values never
+  used in tuning. The GATE 3 criterion was fixed before any test run was opened
+  ([docs/m3_design.md](docs/m3_design.md)).
+- **Detectors** (`src/joint_health/detectors.py`). Baseline: an alarm at 60 °C as read. Symmetry: a
+  joint against its mirror twin, on walking and squats only. Residual: smoothed z-scores of current,
+  tracking error, travel and speed against a healthy baseline per scenario and joint; a thermal
+  Kalman filter for heat the current cannot explain; a trunk load channel; and rules that name the
+  fault. Thresholds tuned leave one run out on the tuning split, for at most 3 false alarms in its
+  11.31 h of healthy exposure. No alarm in the first 120 s (warm-up).
+
+## Limitations
+
+- Simulation only. The heat capacity, the thermal resistance, the unit-to-unit spread and the sensor
+  noise are estimates; none has been measured on a servo.
+- The residual detector holds only for the noise it was tuned on. With twice the estimated sensor
+  noise and the same calibration, it raises 189 false alarms in 12.4 h (15.2 per hour) and its alarm
+  is already on when almost every fault starts, so it detects 1 of 150; the baseline is unchanged at
+  11 ([results/gate3/noise_x2/report.md](results/gate3/noise_x2/report.md)). On a real duck its
+  thresholds would have to be tuned on that duck's own healthy runs.
+- One walking policy, which turns left on a straight command and loads the right knee more than the
+  left (GATE 1). The squat is a stalling squat.
+- Faults are injected as changes in the model (a friction factor, a travel stop, play, a mass,
+  R_th). Real wear may look different.
+- The fault labels are weak (above), and the time-to-limit forecast is not usable beyond a few
+  minutes.
+- The live web page and the console do not run the detectors; the replay page shows them on exported
+  test runs.
+
+## Replay page (M4)
+
+`site/` is a static page that plays back seven exported test runs: the first healthy walking run, the
+most severe walking run of each fault kind, and the healthy run with the most false alarms. A
+schematic duck coloured by the health score of the chosen detector, plots of temperature as read,
+supply current and the residual levels, the signals behind each score, and the alarm log with false
+alarms marked. It works from the files in `site/` alone.
+
+```sh
+python -m http.server 8772 --directory site          # then http://localhost:8772
+```
 
 ## What exists
 
@@ -35,6 +139,14 @@ score and the detector alarms do not exist yet, so neither screen shows them; th
 - `src/joint_health/web/`: the live web page (Interactive and Report tabs).
 - `src/joint_health/console/`: the desktop monitoring console (PySide6 and VTK).
 - `tools/make_launcher.py`: writes the double-click launcher for the console.
+- `src/joint_health/faults.py`, `dataset.py`: the five faults, the unit spread, and the M3 run set.
+- `src/joint_health/sensors.py`, `detectors.py`, `pipeline.py`, `evaluate.py`, `tuning.py`: what the
+  robot sees, the three detectors, scoring, and threshold tuning.
+- `scripts/m3_make_split.py`, `m3_simulate.py`, `m3_tune.py`, `gate3_evaluate.py`,
+  `gate3_investigate.py`: the M3 run set, its simulation, tuning, GATE 3 and its investigation.
+- `scripts/m4_export.py` and `site/`: the replay page.
+- `scripts/m5_capture.py`, `m5_video.py`, `m5_social.py`: footage, the explainer video and the README
+  GIF, and the post images, built from the results files.
 
 ## GATE 0 result
 
@@ -176,6 +288,33 @@ unless `--no-command-delay` is given; `--vx`, `--vy` and `--wz` are the walking 
 
 Raw runs go to `runs/` as compressed `.npz` files and are not kept in Git. `results/` holds the
 small summaries that the scripts write.
+
+M3 to M5, in order (times from one run on the laptop used here):
+
+```sh
+uv run --no-sync python scripts/m3_simulate.py --workers 10   # 330 runs into runs/m3: 65 min, 2.9 GB
+uv run --no-sync python scripts/m3_tune.py --workers 3        # thresholds into results/m3: 3 min
+uv run --no-sync python scripts/gate3_evaluate.py             # GATE 3 into results/gate3
+uv run --no-sync python scripts/gate3_investigate.py          # where the false alarms come from
+uv run --no-sync python scripts/m4_export.py                  # the replay runs into site/data
+```
+
+`data/m3_split.json` is in Git and `scripts/m3_make_split.py` refuses to overwrite it. The first
+`gate3_evaluate.py` turns every run into features and caches them in `runs/m3_features/`; later runs
+take about 20 s. `--noise-scale 2` repeats GATE 3 with twice the estimated sensor noise.
+
+Footage, video and post images (optional; the browser captures use Playwright's headless browser):
+
+```sh
+uv pip install -e ".[media]"
+uv run --no-sync playwright install chromium-headless-shell
+uv run --no-sync python scripts/m5_capture.py console --out media/raw/console --seconds 24 --fps 15
+uv run --no-sync python scripts/m5_capture.py replay --out media/raw/replay_cooling --run test-071-walk-poor_cooling --step 4
+uv run --no-sync python scripts/m5_video.py                   # media/video: the MP4 and the 20 s GIF
+uv run --no-sync python scripts/m5_social.py                  # media/social: five 2400 x 1256 images
+```
+
+`scripts/m5_video.py` names the other captures it needs (live, replay_jam, replay_false).
 
 ## Live simulation: web page and console
 

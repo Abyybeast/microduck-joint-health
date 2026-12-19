@@ -28,6 +28,7 @@ def _drain(link, until, timeout=10.0):
 
 def test_link_receives_the_stream_and_gets_an_ack_for_each_command():
     pytest.importorskip("websockets")
+    pytest.importorskip("tornado")  # the live server the link talks to (extra "live")
     port = server.free_port()
     try:
         running = server.serve_in_thread(LiveSession({"mode": "gantry_hold"}), port=port)

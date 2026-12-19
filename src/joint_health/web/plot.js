@@ -66,10 +66,39 @@
     }
   }
 
-  function legend(ctx, r, series) {
-    ctx.font = FONT; ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillStyle = INK;
+  function swatch(ctx, s, x0, x1, y) {
+    ctx.strokeStyle = s.color; ctx.globalAlpha = s.alpha || 1; ctx.lineWidth = 1.4;
+    ctx.setLineDash(s.dash ? [4, 3] : []);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  /** Legend right of the title when it fits there (titleW: the title's width), else inside the
+   *  axes, top left, wrapped into rows on a white backing so it never covers the title.
+   *  Returns the height it takes inside the axes (0 when beside the title). */
+  function legend(ctx, r, series, titleW = 0) {
+    ctx.font = FONT;
+    const items = series.filter((s) => s.name);
+    const widths = items.map((s) => ctx.measureText(s.name).width + 24);
+    if (widths.reduce((a, b) => a + b, 0) > r.w - titleW - 8) {
+      const rows = [[]]; let used = 0;
+      items.forEach((s, i) => {
+        if (used + widths[i] > r.w - 12 && rows[rows.length - 1].length) { rows.push([]); used = 0; }
+        rows[rows.length - 1].push([s, widths[i]]); used += widths[i];
+      });
+      const boxW = Math.max(...rows.map((row) => row.reduce((a, [, w]) => a + w, 0))) + 6;
+      ctx.fillStyle = "rgba(255,255,255,0.88)"; ctx.fillRect(r.x + 3, r.y + 3, boxW, 14 * rows.length + 4);
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      rows.forEach((row, k) => {
+        let lx = r.x + 6; const y = r.y + 12 + 14 * k;
+        for (const [s, w] of row) { swatch(ctx, s, lx, lx + 14, y); ctx.fillStyle = INK; ctx.fillText(s.name, lx + 18, y); lx += w; }
+      });
+      ctx.setLineDash([]);
+      return 14 * rows.length + 6;
+    }
+    ctx.textAlign = "right"; ctx.textBaseline = "bottom"; ctx.fillStyle = INK;
     let lx = r.x + r.w - 4;
-    for (const s of series.filter((s) => s.name).reverse()) {
+    for (const s of items.reverse()) {
       ctx.fillText(s.name, lx, r.y - 3);
       lx -= ctx.measureText(s.name).width + 4;
       ctx.strokeStyle = s.color; ctx.globalAlpha = s.alpha || 1; ctx.lineWidth = 1.4;
@@ -79,6 +108,7 @@
       lx -= 20;
     }
     ctx.setLineDash([]);
+    return 0;
   }
 
   /** First index with t[i] >= x (t sorted). */
@@ -89,8 +119,9 @@
   }
 
   /** axes: [{ title, series: [{ name, color, dash, alpha, t: [], y: [] }], min: [lo, hi] }].
-   *  Draws them stacked, sharing the time window [t0, t1]; min is the smallest y range shown. */
-  function stacked(canvas, axes, t0, t1) {
+   *  Draws them stacked, sharing the time window [t0, t1]; min is the smallest y range shown.
+   *  opts.vlines: [{ t, color, dash, label }] drawn across every axes (label above the first). */
+  function stacked(canvas, axes, t0, t1, opts = {}) {
     const { ctx, w, h } = fit(canvas);
     const L = 50, R = 10, T = 18, B = 32, GAP = 28;
     const hAx = (h - T - B - GAP * (axes.length - 1)) / axes.length;
@@ -127,8 +158,26 @@
         ctx.stroke();
         ctx.globalAlpha = 1;
       }
+      for (const v of opts.vlines || []) {
+        if (!(v.t >= t0 && v.t <= t1)) continue;
+        const px = Math.round(X(v.t)) + 0.5;
+        ctx.strokeStyle = v.color || INK; ctx.lineWidth = v.width || 1; ctx.setLineDash(v.dash ? [4, 3] : []);
+        ctx.beginPath(); ctx.moveTo(px, r.y); ctx.lineTo(px, r.y + r.h); ctx.stroke();
+      }
+      ctx.setLineDash([]);
       ctx.restore();
-      legend(ctx, r, ax.series);
+      ctx.font = "bold " + FONT;
+      const titleW = ax.title ? ctx.measureText(ax.title).width : 0;
+      const inside = legend(ctx, r, ax.series, titleW);
+      if (k === 0) {  // line labels in the first axes, below a legend drawn inside it
+        ctx.font = FONT; ctx.textBaseline = "top";
+        for (const v of opts.vlines || []) {
+          if (!v.label || !(v.t >= t0 && v.t <= t1)) continue;
+          const px = Math.round(X(v.t)) + 0.5;
+          ctx.fillStyle = v.color || INK; ctx.textAlign = px > r.x + r.w - 80 ? "right" : "left";
+          ctx.fillText(v.label, px + (ctx.textAlign === "left" ? 3 : -3), r.y + 2 + inside + 13 * (v.row || 0));
+        }
+      }
     });
   }
 

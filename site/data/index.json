@@ -1,0 +1,122 @@
+{
+ "label": "Simulation. Thermal parameters are assumed, not measured.",
+ "runs": [
+  {
+   "run_id": "test-038-walk-healthy",
+   "title": "Healthy",
+   "file": "data/test-038-walk-healthy.json",
+   "fault": null,
+   "fell_at_s": null
+  },
+  {
+   "run_id": "test-046-walk-overload",
+   "title": "Overload on the trunk: 300 g",
+   "file": "data/test-046-walk-overload.json",
+   "fault": {
+    "kind": "overload",
+    "joint": null,
+    "severity": 300.0,
+    "unit": "g",
+    "onset_s": 211.0
+   },
+   "fell_at_s": null
+  },
+  {
+   "run_id": "test-053-walk-friction",
+   "title": "Friction left knee: 5 x BAM friction",
+   "file": "data/test-053-walk-friction.json",
+   "fault": {
+    "kind": "friction",
+    "joint": "left_knee",
+    "severity": 5.0,
+    "unit": "x BAM friction",
+    "onset_s": 162.0
+   },
+   "fell_at_s": 221.02
+  },
+  {
+   "run_id": "test-060-walk-jam",
+   "title": "Jam right hip roll: 0.25 deg free travel each way",
+   "file": "data/test-060-walk-jam.json",
+   "fault": {
+    "kind": "jam",
+    "joint": "right_hip_roll",
+    "severity": 0.25,
+    "unit": "deg free travel each way",
+    "onset_s": 233.0
+   },
+   "fell_at_s": null
+  },
+  {
+   "run_id": "test-065-walk-backlash",
+   "title": "Backlash right hip yaw: 12 deg total play",
+   "file": "data/test-065-walk-backlash.json",
+   "fault": {
+    "kind": "backlash",
+    "joint": "right_hip_yaw",
+    "severity": 12.0,
+    "unit": "deg total play",
+    "onset_s": 156.0
+   },
+   "fell_at_s": null
+  },
+  {
+   "run_id": "test-071-walk-poor_cooling",
+   "title": "Poor cooling right ankle: 2 x R_th",
+   "file": "data/test-071-walk-poor_cooling.json",
+   "fault": {
+    "kind": "poor_cooling",
+    "joint": "right_ankle",
+    "severity": 2.0,
+    "unit": "x R_th",
+    "onset_s": 177.0
+   },
+   "fell_at_s": null
+  },
+  {
+   "run_id": "test-079-turn_left-healthy",
+   "title": "Healthy (turn left)",
+   "file": "data/test-079-turn_left-healthy.json",
+   "fault": null,
+   "fell_at_s": null
+  }
+ ],
+ "thresholds": {
+  "current": 6.508899976793946,
+  "track": 5.904960156156966,
+  "travel": 4.544342743087893,
+  "speed": 4.881200079057963,
+  "thermal": 3.5813399384808475,
+  "load": 1.1627873410478136,
+  "symmetry": 6.633423455648557,
+  "quiet": 0.5
+ },
+ "label_precision": {
+  "backlash": 0.23809523809523808,
+  "friction": 0.0,
+  "jam": 0.32142857142857145,
+  "overload": 0.0,
+  "poor_cooling": 1.0
+ },
+ "warmup_s": 120.0,
+ "baseline_alarm_c": 60.0,
+ "limit_c": 70.0,
+ "channels": [
+  "current",
+  "track",
+  "travel",
+  "speed",
+  "thermal",
+  "load"
+ ],
+ "labels": [
+  "",
+  "overload",
+  "friction",
+  "jam",
+  "backlash",
+  "poor_cooling",
+  "overheating",
+  "asymmetry"
+ ]
+}

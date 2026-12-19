@@ -82,6 +82,15 @@ def parse_args(argv=None) -> argparse.Namespace:
                          help="save the window to PNG after --screenshot-after seconds and quit")
     console.add_argument("--screenshot-after", type=float, default=6.0, metavar="S",
                          help="wall seconds before the screenshot (default: %(default)s)")
+    console.add_argument("--record", metavar="DIR",
+                         help="save frames of the window to DIR (frame_00000.png, ...) after "
+                              "--screenshot-after seconds, for --record-seconds, then quit")
+    console.add_argument("--record-fps", type=float, default=15.0, metavar="FPS",
+                         help="frames per second of --record (default: %(default)s)")
+    console.add_argument("--record-seconds", type=float, default=20.0, metavar="S",
+                         help="length of --record (default: %(default)s)")
+    console.add_argument("--record-size", metavar="WxH",
+                         help="window size in pixels instead of maximized (default with --record: 1920x1080)")
     console.add_argument("--page", choices=("overview", "joints", "events"), default="overview",
                          help="page to open on (default: %(default)s)")
     from .live.params import SEQUENCES

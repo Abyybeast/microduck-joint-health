@@ -1,0 +1,77 @@
+{
+ "baseline": {
+  "runs": 140,
+  "healthy": 40,
+  "faults": 100,
+  "detected": 10,
+  "detection_rate": 0.1,
+  "detection_ci": [
+   0.05522854161313613,
+   0.1743673043676654
+  ],
+  "false_alarms": 0,
+  "exposure_h": 11.305833333333334,
+  "false_alarms_per_hour": 0.0,
+  "false_alarms_per_hour_ci": [
+   0.0,
+   0.3262810750303473
+  ],
+  "median_delay_s": 264.0,
+  "p90_delay_s": 556.0999999999999,
+  "joint_accuracy": 0.9,
+  "joint_checked": 10,
+  "kind_accuracy": NaN,
+  "kind_checked": 0,
+  "fell_first": 0
+ },
+ "symmetry": {
+  "runs": 140,
+  "healthy": 40,
+  "faults": 100,
+  "detected": 13,
+  "detection_rate": 0.13,
+  "detection_ci": [
+   0.07757093858414264,
+   0.20980521894809878
+  ],
+  "false_alarms": 0,
+  "exposure_h": 11.305833333333334,
+  "false_alarms_per_hour": 0.0,
+  "false_alarms_per_hour_ci": [
+   0.0,
+   0.3262810750303473
+  ],
+  "median_delay_s": 22.0,
+  "p90_delay_s": 87.00000000000001,
+  "joint_accuracy": 0.3333333333333333,
+  "joint_checked": 9,
+  "kind_accuracy": NaN,
+  "kind_checked": 0,
+  "fell_first": 0
+ },
+ "residual": {
+  "runs": 140,
+  "healthy": 40,
+  "faults": 100,
+  "detected": 66,
+  "detection_rate": 0.66,
+  "detection_ci": [
+   0.5627754565831095,
+   0.74538620502457
+  ],
+  "false_alarms": 2,
+  "exposure_h": 11.305833333333334,
+  "false_alarms_per_hour": 0.17689983047099578,
+  "false_alarms_per_hour_ci": [
+   0.02142339015646481,
+   0.6390230118131313
+  ],
+  "median_delay_s": 10.5,
+  "p90_delay_s": 239.0,
+  "joint_accuracy": 0.717391304347826,
+  "joint_checked": 46,
+  "kind_accuracy": 0.3333333333333333,
+  "kind_checked": 66,
+  "fell_first": 0
+ }
+}

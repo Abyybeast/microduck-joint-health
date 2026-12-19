@@ -124,3 +124,20 @@ def test_the_3d_view_draws_the_duck_with_callouts_for_the_leg_joints(qapp, contr
     for card in w.view.card_rects:                 # no card covers the duck
         assert not card.intersects(rect), (card, rect)
     w.close()
+
+
+def test_the_recorder_writes_numbered_frames_of_the_whole_window(qapp, controller, tmp_path):
+    from PySide6.QtGui import QImage
+
+    w, _ = _window(qapp, controller, operator_view=True)
+    w.resize(1280, 800)
+    w.show()
+    qapp.processEvents()
+    rec = console_app.Recorder(w, tmp_path / "frames", fps=10, seconds=0.3)
+    while rec.grab_frame():                         # what the timer calls, here back to back
+        pass
+    frames = sorted((tmp_path / "frames").glob("frame_*.png"))
+    assert [f.name for f in frames] == ["frame_00000.png", "frame_00001.png", "frame_00002.png"]
+    sizes = {(QImage(str(f)).width(), QImage(str(f)).height()) for f in frames}
+    assert sizes == {(w.width(), w.height())}
+    w.close()

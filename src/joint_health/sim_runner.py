@@ -56,6 +56,13 @@ GANTRY_KD = 6.0  # N s/m, horizontal velocity
 GANTRY_TILT_KP = 2.0  # N m per unit of sin(tilt)
 GANTRY_TILT_KD = 0.05  # N m s/rad
 
+# A hard joint stop (the jam of M3) uses the contact settings of upstream's backlash
+# class (robot_groundcontact_backlash.xml): the stiffest stable limit at a 5 ms step.
+STOP_SOLREF = (0.01, 1.0)
+STOP_SOLIMP = (0.95, 0.999, 0.0001, 0.5, 2.0)
+BACKLASH_PREFIX = "passive_"
+BACKLASH_SUFFIX = "_backlash"
+
 SQUAT_AMPLITUDE = 0.1  # rad; k goes from 0 to 2 * amplitude
 SQUAT_FREQUENCY_HZ = 1.0
 
@@ -471,6 +478,34 @@ class Session:
         # state, so the running state is left as it is.
         mujoco.mj_setConst(self.model, mujoco.MjData(self.model))
         self.extra_mass_kg = float(kg)
+
+    def set_joint_stop(self, joint: str, centre: float, half_width: float) -> None:
+        """Let ``joint`` move only within ``centre +/- half_width`` [rad], against a stiff stop."""
+        if joint not in self.joint_names:
+            raise ValueError(f"unknown joint {joint!r}")
+        if half_width <= 0:
+            raise ValueError("a joint stop needs a positive half width")
+        index = self.model.joint(joint).id
+        self.model.jnt_limited[index] = 1
+        self.model.jnt_range[index] = (centre - half_width, centre + half_width)
+        self.model.jnt_solref[index] = STOP_SOLREF
+        self.model.jnt_solimp[index] = STOP_SOLIMP
+
+    def _backlash_joint(self, joint: str) -> int:
+        if joint not in self.joint_names:
+            raise ValueError(f"unknown joint {joint!r}")
+        return self.model.joint(f"{BACKLASH_PREFIX}{joint}{BACKLASH_SUFFIX}").id
+
+    def backlash_play(self, joint: str) -> float:
+        """Total play [rad] of the backlash hinge behind ``joint``."""
+        low, high = self.model.jnt_range[self._backlash_joint(joint)]
+        return float(high - low)
+
+    def set_backlash(self, joint: str, total_play: float) -> None:
+        """Set the total play [rad] of the backlash hinge behind ``joint``, symmetric about zero."""
+        if total_play <= 0:
+            raise ValueError("backlash play must be positive")
+        self.model.jnt_range[self._backlash_joint(joint)] = (-total_play / 2.0, total_play / 2.0)
 
     def set_command(self, vx: float, vy: float, wz: float) -> None:
         """Velocity command (vx [m/s], vy [m/s], wz [rad/s]) to the policy, trunk frame."""
