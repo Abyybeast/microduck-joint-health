@@ -1,0 +1,18 @@
+{
+ "title": "microduck-joint-health",
+ "_sources": "numbers: results/gate3/report.md (11/150, 90/150, 20 false alarms in 12.4 h, limit 0.5/h); the ankle: site/data/test-071-walk-poor_cooling.json (right ankle read 21 degC at onset 177 s and 26 degC at the alarm 837 s; the healthy left ankle 22 -> 25 degC; 60 degC alarm never fired)",
+ "duration": 46.8,
+ "voice": {"engine": "kokoro", "sid": 6, "speed": 1.0},
+ "lead_in": 0.3,
+ "lines": [
+  {"id": "hook",    "text": "In a simulation, this little robot walks on fifteen small motors.", "gap": 0.25},
+  {"id": "trouble", "text": "Say one ankle motor can no longer get rid of its heat.", "gap": 0.2},
+  {"id": "fine",    "text": "Its thermometer climbs only a few degrees. Nothing looks wrong.", "gap": 0.3},
+  {"id": "plain",   "text": "A plain alarm waits for sixty degrees. In my tests, it caught only eleven of a hundred and fifty faults.", "gap": 0.35},
+  {"id": "fix",     "text": "So I gave every motor a heat model. It knows how much heat its current should make.", "gap": 0.2},
+  {"id": "catch",   "text": "This ankle runs hotter than that, so the alarm goes off, still at twenty six degrees.", "gap": 0.25},
+  {"id": "name",    "text": "That's a model based detector. It caught ninety of the hundred and fifty.", "gap": 0.35},
+  {"id": "false",   "text": "But it also raised twenty false alarms in twelve hours. My limit was one every two hours.", "gap": 0.3},
+  {"id": "next",    "text": "So it isn't ready yet. Next, it needs real data from a real robot.", "gap": 0.0}
+ ]
+}
