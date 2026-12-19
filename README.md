@@ -117,36 +117,23 @@ alarms marked. It works from the files in `site/` alone.
 python -m http.server 8772 --directory site          # then http://localhost:8772
 ```
 
-## What exists
+## Repository map
 
-- `src/joint_health/motor.py`: phase current, supply current and winding heat of the servo motor.
-- `src/joint_health/sim_runner.py`: a headless run of the upstream robot model with the BAM servo
-  models, in one of two modes: open loop on a virtual gantry that keeps the trunk upright without
-  carrying weight (standing or a squat), or driven by an upstream ONNX policy with no gantry. Either
-  mode can add upstream's BAM command delay, drawn from a seed.
-- `src/joint_health/policies.py`: downloads a policy of the pinned upstream set and checks its sha256.
-- `src/joint_health/gait.py`: heading, turn rate, speed along the heading, travel and falls.
-- `src/joint_health/thermal.py`: one thermal node per servo (PLAN.md section 4), solved exactly for
-  a heat held over each sample, with its energy balance and the time left before the 70 °C limit.
-- `joint-health run` and `joint-health fetch-policy`: one run, and the policy download, from the
-  command line.
-- `scripts/gate0_reproduce.py`: reproduces the standing and squat probe of PLAN.md section 3.
-- `scripts/gate1_walking.py`: records standing, walking, turning and the squat on several seeds.
-- `scripts/gate2_thermal.py`: heats every servo for 60 minutes with the heat of the GATE 1 runs, with
-  the heat capacity and thermal resistance at +/-30 %.
-- `src/joint_health/live/`: one simulation that runs in real time and streams to the two screens
-  below over a WebSocket, on `127.0.0.1:8770` by default.
-- `src/joint_health/web/`: the live web page (Interactive and Report tabs).
-- `src/joint_health/console/`: the desktop monitoring console (PySide6 and VTK).
-- `tools/make_launcher.py`: writes the double-click launcher for the console.
-- `src/joint_health/faults.py`, `dataset.py`: the five faults, the unit spread, and the M3 run set.
-- `src/joint_health/sensors.py`, `detectors.py`, `pipeline.py`, `evaluate.py`, `tuning.py`: what the
-  robot sees, the three detectors, scoring, and threshold tuning.
-- `scripts/m3_make_split.py`, `m3_simulate.py`, `m3_tune.py`, `gate3_evaluate.py`,
-  `gate3_investigate.py`: the M3 run set, its simulation, tuning, GATE 3 and its investigation.
-- `scripts/m4_export.py` and `site/`: the replay page.
-- `scripts/m5_capture.py`, `m5_video.py`, `m5_social.py`: footage, the explainer video and the README
-  GIF, and the post images, built from the results files.
+Each folder below has its own README that GitHub shows under the file list.
+
+| Folder | What is in it |
+|---|---|
+| [`results/`](results/) | Every gate result, one folder per step: the question, pass or fail, the plot, and what each file holds. |
+| [`scripts/`](scripts/) | One script per step of the plan, in order; each writes into `results/`, `data/` or `site/data/`. |
+| [`src/joint_health/`](src/joint_health/) | The Python package: simulation, motor and heat models, sensors, detectors, the live page and the console. |
+| [`tests/`](tests/) | The tests (`uv run --no-sync pytest`). |
+| [`data/`](data/) | The fixed tuning/test split of M3. |
+| [`site/`](site/) | The replay page (M4), static files only. |
+| [`docs/`](docs/) | The M3 design note, the drafts of the LinkedIn post and the upstream issue, and the README GIF. |
+| [`video/cel_explainer/`](video/cel_explainer/) | Source of the 3D explainer video. |
+| [`tools/`](tools/) | `make_launcher.py`: writes the double-click launcher for the console. |
+
+The finished videos are in the [videos-v1 release](https://github.com/Abyybeast/microduck-joint-health/releases/tag/videos-v1).
 
 ## GATE 0 result
 
@@ -297,6 +284,7 @@ uv run --no-sync python scripts/m3_tune.py --workers 3        # thresholds into 
 uv run --no-sync python scripts/gate3_evaluate.py             # GATE 3 into results/gate3
 uv run --no-sync python scripts/gate3_investigate.py          # where the false alarms come from
 uv run --no-sync python scripts/m4_export.py                  # the replay runs into site/data
+uv run --no-sync python scripts/results_index.py              # the README guides in results/
 ```
 
 `data/m3_split.json` is in Git and `scripts/m3_make_split.py` refuses to overwrite it. The first
